@@ -1,10 +1,10 @@
 """
-kagome_delta.py — Task-4 engine: dummy-triangle insertion in corner-sharing
+kagome_delta.py: Task-4 engine, dummy-triangle insertion in corner-sharing
 (Delta-chain) KAFH clusters.
 
-The Task-4 clusters are open chains of corner-sharing triangles — the *Delta
+The Task-4 clusters are open chains of corner-sharing triangles, the *Delta
 (sawtooth) chain* of the literature (Nakamura & Kubo, PRB 53, 6393 (1996);
-Sen, Shastry, Walstedt & Cava, PRB 53, 6401 (1996)) — cut out of the kagome
+Sen, Shastry, Walstedt & Cava, PRB 53, 6401 (1996)), cut out of the kagome
 lattice of Tasks 1-3:
 
   ORIGINAL  (5 sites):  two triangles sharing corner 0:      (0,1,2)-(0,22,24)
@@ -19,8 +19,9 @@ H = Σ_(i,j) (XX+YY+ZZ)  (singlet bond = -3, J=1), and in LOCAL labels
 
 Contents
   1. Lattice builders + Task-4 constants (Ahsan's clusters, exchange symmetry σ)
-  2. Exact ground manifolds (dense below `dense_max`, adaptive Lanczos above)
-     and matrix-free per-triangle observables (reuses the Task-2 blocked kernels)
+  2. Exact ground manifolds (dense, full register or one S^z sector), random
+     states inside a manifold, and matrix-free per-triangle observables (reuses
+     the Task-2 blocked kernels)
   3. Dimer-cover combinatorics: enumeration, mutual exclusion, cover states
      (via er.dimer_cover_state), spinon bookkeeping
   4. Symmetry operators: qubit permutations, parity splitting of a manifold
@@ -73,7 +74,7 @@ MOD_TRIANGLES = [(0, 1, 2), (0, 3, 4), (4, 5, 6)]      # A, B(dummy), C
 MOD_EDGES = [(0, 1), (1, 2), (0, 2), (0, 3), (3, 4), (0, 4),
              (4, 5), (5, 6), (4, 6)]
 MOD_GLOBAL = {0: "0", 1: "1", 2: "2", 3: "13", 4: "0'", 5: "22", 6: "24"}
-DUMMY_PAIR = (3, 4)                                    # (13, 0') — the two
+DUMMY_PAIR = (3, 4)                                    # (13, 0'): the two
 # dummy-triangle sites that exist only in the modified cluster; contracting
 # them against a singlet (Sec. 6) is the 8->6 direction of the map.
 
@@ -122,11 +123,11 @@ def ground_manifold(n, edges, deg_tol=1e-8):
     """
     (E0, V, w) with V = orthonormal basis of the FULL degenerate ground
     manifold and w = the whole spectrum, by dense eigh (exact degeneracies,
-    no k_probe guesswork — this is what caught dc.project_sz's garbage-column
+    no k_probe guesswork; this is what caught dc.project_sz's garbage-column
     gotcha in the prelims).  Intended for the Task-4 clusters (n <= ~13);
     for chain scans use ground_manifold_sz, which is dense-exact INSIDE one
     S^z sector and immune to the Lanczos degeneracy failure (eigsh at
-    n_tri=7 returned deg 13 instead of 16 with cover weights 0.73 — a
+    n_tri=7 returned deg 13 instead of 16 with cover weights 0.73, a
     silently incomplete manifold).
     """
     H = K.heisenberg_hamiltonian(n, edges).to_matrix()
@@ -174,10 +175,10 @@ def sector_hamiltonian(n, edges, sz):
 def ground_manifold_sz(n, edges, deg_tol=1e-8):
     """
     Exact ground data via ONE dense S^z-sector diagonalization (sector
-    S^z = +1/2 for odd n, 0 for even n — the sector every ground multiplet
+    S^z = +1/2 for odd n, 0 for even n, the sector every ground multiplet
     must visit).  Returns (E0, Vfull, w_sector, deg_full):
-      Vfull    — sector ground states embedded back into the 2^n register,
-      deg_full — total degeneracy, inferred rigorously: each column is
+      Vfull    : sector ground states embedded back into the 2^n register,
+      deg_full : total degeneracy, inferred rigorously: each column is
                  checked to sit at the MINIMUM of S² (3/4 for odd n, 0 for
                  even), which by zero-variance-at-the-floor makes it an exact
                  S eigenstate; a doublet contributes exactly one state to
@@ -197,6 +198,19 @@ def ground_manifold_sz(n, edges, deg_tol=1e-8):
                                f"minimum {s2_min}: deg inference invalid")
     deg_full = (2 * m) if n % 2 else m
     return float(w[0]), Vfull, w, deg_full
+
+
+def random_state(V, rng):
+    """
+    Random normalized state in the span of the orthonormal columns of V: a
+    complex Gaussian vector of the FULL space, projected onto that span
+    (uniform over it).  Unlike random coefficients on the columns, the result
+    depends only on the subspace and the seed, not on the basis that eigh
+    returns for a degenerate level, which changes with the library version.
+    """
+    x = rng.normal(size=V.shape[0]) + 1j * rng.normal(size=V.shape[0])
+    psi = V @ (V.conj().T @ x)
+    return psi / np.linalg.norm(psi)
 
 
 def s2_matrix_free_col(n, sv):
@@ -231,7 +245,7 @@ def triangle_hams(n, triangles):
 
 
 def restrict(V, M):
-    """V† M V — an operator restricted to the manifold spanned by V's columns."""
+    """V† M V: an operator restricted to the manifold spanned by V's columns."""
     return V.conj().T @ M @ V
 
 
@@ -304,7 +318,7 @@ def parity_split(V, P, tol=1e-8):
 
 
 # ==========================================================================
-# 5. Lemma 1 — singlet absorption:  S²_△ (Π_singlet ⊗ I) = 3/4 (Π_singlet ⊗ I)
+# 5. Lemma 1, singlet absorption:  S²_△ (Π_singlet ⊗ I) = 3/4 (Π_singlet ⊗ I)
 # ==========================================================================
 def singlet_absorption_residual(n_env=2):
     """
@@ -328,7 +342,7 @@ def s_minus(n):
     Total lowering operator S⁻ = Σ_i (X_i − iY_i)/2 as a dense matrix, in the
     project convention |0⟩ = spin up (Z|0⟩ = +|0⟩).  NOTE the sign of the Y
     term: with (X + iY)/2 one builds S⁺ instead, which ANNIHILATES the cover
-    states (they are doublet tops) and silently fills a QR basis with junk —
+    states (they are doublet tops) and silently fills a QR basis with junk,
     the same failure family as the dc.project_sz garbage-column gotcha.
     """
     from qiskit.quantum_info import SparsePauliOp
@@ -345,7 +359,7 @@ def s_minus(n):
 def triplet_kink_state(n, pair, site, singlets):
     """
     |s(a,b)⟩ ⊗ ... ⊗ |(t(pair) ⊗ σ(site))_{S=1/2, Sz=+1/2}⟩ : the "kink in a
-    triplet" state — `pair` in a spin TRIPLET, Clebsch–Gordan-coupled with the
+    triplet" state: `pair` in a spin TRIPLET, Clebsch-Gordan-coupled with the
     spin at `site` to total S=1/2, times singlets on `singlets`.  Any site not
     mentioned stays |0⟩.  This is the closed form of the contraction kernel
     (Theorem 4): with pair=(13,0') the singlet bra ⟨s| annihilates it.
@@ -373,7 +387,7 @@ def triplet_kink_state(n, pair, site, singlets):
 # ==========================================================================
 def contraction_map(pair=DUMMY_PAIR):
     """
-    R: C^128 -> C^32 — contract the dummy pair (13,0') = local (3,4) of the
+    R: C^128 -> C^32: contract the dummy pair (13,0') = local (3,4) of the
     modified cluster against the singlet bra ⟨s| = (⟨01|−⟨10|)/√2 (same sign
     convention as er._SINGLET_PREP / K's dimer prep) and relabel the survivors
     (0,1,2,5,6) -> (0,1,2,3,4).  Singlet teleportation makes R map modified
@@ -451,7 +465,7 @@ def chain_scan(n_tris, ring=False, deg_tol=1e-8):
     """
     For each n_tri: exact E0, TOTAL ground degeneracy (via the S^z-sector
     solver, see ground_manifold_sz), the sector gap, number of valid covers,
-    and the rank of the cover states — the data behind Theorem 5
+    and the rank of the cover states: the data behind Theorem 5
     (E0 = −3·n_tri, deg = 2(n_tri+1), covers = 2·n_tri+1, cover-rank =
     n_tri+1 for open chains; deg = 2, covers = 2 for rings).  The cover
     weight is measured against the sector manifold, which is legitimate
@@ -556,6 +570,12 @@ def smoke(verbose=True):
     assert rec["n_covers"] == 9 and rec["cover_rank"] == 5
     say(f"[8] n_tri=4: E0={rec['E0']:.4f}, deg={rec['deg']}, "
         f"covers={rec['n_covers']}, rank={rec['cover_rank']}")
+
+    # random_state depends on the manifold, not on the basis chosen for it
+    U, _ = np.linalg.qr(np.random.default_rng(1).normal(size=(8, 8)))
+    psi, psi_rot = (random_state(V, np.random.default_rng(0)) for V in (V7, V7 @ U))
+    assert np.abs(psi - psi_rot).max() < 1e-12
+    say("[9] random_state: same state for a rotated basis of the manifold")
 
     say("smoke: ALL OK")
     return True

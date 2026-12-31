@@ -24,7 +24,7 @@ $A$, $B$ and $C$ are the triangles (0,1,2), (0,13,0') and (0',22,24), and $E_A$,
 | Theorem 5 | Open chains of $n$ triangles have $E_0 = -3n$ for every $n$. Their degeneracy, $2(n+1)$, is verified for $n$ = 1 to 7 |
 | Proposition 6 | The construction needs $2T \leq N$ ($T$ triangles, $N$ sites). The Kagome bulk has $2T = 4N/3$, so it cannot work there |
 
-* *What is not reconstructed.* Single bond energies are not preserved one by one: over 200 random ground states the largest change in a bond is typically about 0.9 and reaches almost 1.9. The sum $E_A + E_C = -6$ holds in all of them.
+* *What is not reconstructed.* Single bond energies are not preserved one by one: over 200 random ground states the largest change in a bond is typically about 0.9 and reaches about 2.2. The sum $E_A + E_C = -6$ holds in all of them.
 * *No bond is counted twice* (§10, the advisor's follow-up question). Each original bond has exactly one image, so the energies simply add up.
 * *Use in a variational calculation.* For any state, $(E_A + E_C) + 6 = (E + 9) - (E_B + 3)$, with $E$ the total energy. It is enough to monitor that the dummy triangle stays at $E_B = -3$.
 
@@ -36,10 +36,10 @@ $A$, $B$ and $C$ are the triangles (0,1,2), (0,13,0') and (0',22,24), and $E_A$,
 * `results/`: ground spaces, chain counts and data of the addendum.
 * `figures/`: clusters, the 7 covers, the lost doublet, chain counts and bond bookkeeping.
 
-The module imports those of Tasks 1 to 3. `python kagome_delta.py` runs its 8 checks in a few seconds.
+The module imports those of Tasks 1 to 3. `python kagome_delta.py` runs its 9 checks in a few seconds.
 
 ## Reproducing
 
-Same environment as Task 1. Seeds are fixed. The notebook runs in seconds with `results/` in place and in about 1 minute from scratch. Its last cell asserts every number again.
+Same environment as Task 1. Seeds are fixed. The notebook runs in seconds with `results/` in place and in less than a minute from scratch. Its last cell asserts the main results again.
 
-With other library versions one `assert` of §10 can stop the run (seen with qiskit 2.5 and numpy 2.5). It requires a difference above 0.05 between two correlations of a random ground state, and that state depends on the basis that the linear-algebra library returns for the degenerate level. The results do not depend on it.
+The ground level is degenerate, and the basis that the linear-algebra library returns for it can change with the version. The random ground states are therefore built by projecting a random vector of the full space (`random_state` in the module), so they depend on the seed and not on that basis.

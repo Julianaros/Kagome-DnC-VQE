@@ -49,7 +49,7 @@ The download is about 100 MB, most of it two exact 25-site states in `5_Task/res
 
 ## Reproducing
 
-The notebooks were run with Python 3.12 and qiskit 2.3. The self-tests below also pass with Python 3.13 and qiskit 2.5.
+The notebooks were run with Python 3.12 and qiskit 2.3, except that of Task 4, run with Python 3.13 and qiskit 2.5. The self-tests below also pass with the newer versions.
 
 ```bash
 pip install "qiskit>=2.0" qiskit-aer numpy scipy networkx matplotlib pylatexenc jupyter
