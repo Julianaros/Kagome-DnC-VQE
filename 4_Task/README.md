@@ -1,95 +1,45 @@
-# Dummy-Triangle Insertion: Proof by Construction (Task 4)
+# Task 4: Dummy-Triangle Insertion, a Proof by Construction
 
-## The brief
+[`Dummy_Triangle_KAFH.ipynb`](Dummy_Triangle_KAFH.ipynb) proves two claims about a cluster of corner-sharing triangles when an extra triangle is inserted at the shared corner.
 
-Original network: two corner-sharing
-triangles (0,1,2)–(0,22,24). Modified network: a *dummy triangle* inserted at the
-shared corner — (0,1,2)–(0,13,0')–(0',22,24), site 13 new, 0' duplicating 0. Prove or
-refute:
+*The assignment.* Take the triangles (0,1,2) and (0,22,24). Replace the shared site 0 by two sites, 0 and 0', joined by a dummy triangle with a new site 13. The modified cluster has the triangles (0,1,2), (0,13,0') and (0',22,24). Prove or refute:
 
-> (1) The optimal dimer arrangement guarantees that a dimer with spin 0 and a dimer
-> with spin 0' are mutually exclusive.
-> (2) The spin-liquid state and the gs_energy can be reconstructed accurately from
-> the bond energies of (0,1,2) and (0',22,24), at bottom, 0' is a *variational
-> copy* of 0 and vice versa.
+1. In the optimal dimer arrangement, a dimer on 0 in (0,1,2) and a dimer on 0' in (0',22,24) are mutually exclusive.
+2. The spin-liquid state and its energy can be reconstructed from the bond energies of (0,1,2) and (0',22,24), because 0' is a *variational copy* of 0.
 
-**Both claims are TRUE and proved by construction**, with (1) functioning as the
-combinatorial lemma of (2). Everything is stated as explicit lemmas/theorems in the
-notebook, each verified by executable asserts (dense/sector-exact diagonalization,
-machine precision).
+Both are true. The energy is recovered without conditions; the state, up to one doublet known in closed form.
 
-## The proof chain (7 sites, convention H = Σ (XX+YY+ZZ), singlet = −3)
+## Results
 
-- **Lemma 1 (singlet absorption).** S²_△ (Π_singlet ⊗ 1) = ¾ (Π_singlet ⊗ 1): a dimer
-  on two sites of a triangle pins E_△ = −3 *identically*, however the third site
-  entangles with the rest. This is the entire mechanism behind "three dimers, one per
-  triangle".
-- **Lemma 2 (= claim 1).** Three pairwise-disjoint dimers necessarily take one bond
-  per triangle; exactly 7/27 selections are valid; every one satisfies the exclusion
-  (pigeonhole: all three dummy bonds touch {0,0'}); conversely exclusion ⟹
-  extendable (7 = 4·1 + 1·3): **exclusion ≡ solvability**.
-- **Theorem 1 (= claim 2, energy).** E₀ = −9, degeneracy 8, and the manifold is
-  frustration-free in the strong sense P H_△ P = −3P for A, B, C *despite
-  max|[S²_A,S²_B]| = 2* (bound + cover witness + zero variance at the floor).
-  Corollary: P(H_A+H_C)P = −6P — the bond energies of (0,1,2) and (0',22,24) alone
-  reconstruct E₀(original) = −6 exactly on *every* modified ground state.
-- **Proposition 3 (copy, symmetry half).** σ = (0 0')(1 22)(2 24) is an exact
-  automorphism, [P_σ,H] = 0; manifold splits 4 even ⊕ 4 odd (original: 4 ⊕ 2);
-  mirrored observables agree exactly on σ-eigenstates.
-- **Theorem 4 (copy, map half).** The singlet contraction R = ⟨s|₁₃,₀′ is strictly
-  local, SU(2)-equivariant, and maps the 8-dim manifold onto the 6-dim original
-  one by *singlet teleportation on covers* (coefficient 1 when the dummy dimer is
-  (13,0'), else ±½ with the spinon pulled back out of the dummy). Closed-form kernel:
-  s(1,2) ⊗ s(22,24) ⊗ [t(13,0') ⊗ σ₀] — the doublet with the dummy pair in a
-  *triplet*. Sector structure of rr†: 1 (×4) ⊕ ¼ (×2). So G₈ ≅ G₆ ⊕ one kink doublet:
-  the extra doublet is the Δ-chain kink localized on the inserted triangle — the one
-  piece with no original counterpart.
-- **Theorem 4b.** No *local* insertion exists (empty nullspace of a linear constraint,
-  smallest singular value 1/√2): deletion is local, insertion provably is not. Bond
-  energies transport exactly sector-wise; sector-mixing states reweigh (up to ≈1.1
-  per bond) while E_A + E_C = −6 never wavers.
-- **Theorem 5 (chains).** The clusters are open Δ-(sawtooth) chains (Nakamura–Kubo /
-  Sen–Shastry–Walstedt–Cava 1996). For n = 1..7 (asserted): E₀ = −3n, deg = 2(n+1),
-  2n+1 covers spanning the full Sz = +½ sector. Each insertion: ΔE₀ = −3, one extra
-  kink slot. Rings still saturate (deg 2, 2 covers): coverability, not acyclicity,
-  decides.
-- **Proposition 6 (limit).** The witness needs a disjoint one-dimer-per-triangle
-  cover ⟹ 2T ≤ N. Kagome bulk: T = 2N/3 ⟹ 2T = 4N/3 > N, impossible at any size;
-  19-site cluster: T = 10, 0/3¹⁰ covers, E₀ = −29.146 > −30 = −3T. The insertion
-  preserves coverability; re-embedding into kagome destroys it.
-- **Addendum (§10).** No duplication to correct: the four hub
-  bonds are *partitioned* (each has exactly one image; the pairs (0-1)/(0'-1) etc.
-  never coexist as bonds), the dummy triangle is one effective spin-½ on the manifold
-  (P S²_B P = ¾P), and the "copy" pairing is the mirrored one under σ. Individual
-  bond energies are *not* manifold invariants (each sweeps [−3,+1]); only triangle
-  sums are — the combinable object. No constraint is needed on the exact manifold;
-  variationally the guard is one scalar via the exact split
-  (E_A+E_C+6) = (⟨H⟩+9) − (E_B+3): enforce/monitor E_B = −3. Duplicated-bond
-  variants (0 and 0' both keeping all four hub bonds) are measured to break
-  everything: no covers, no saturation, E_A+E_C ≠ −6.
+$A$, $B$ and $C$ are the triangles (0,1,2), (0,13,0') and (0',22,24), and $E_A$, $E_B$ and $E_C$ their energies.
 
-## Repository layout
-
-| Path | Contents |
+| Statement | Content |
 |---|---|
-| `Dummy_Triangle_KAFH.ipynb` | The full study: clusters, bound vs saturation, Lemmas 1–2, Theorem 1 + corollary, σ symmetry, the 6↔8 map (teleportation table, kernel, no-local-insertion), Δ-chain/ring scan, kagome obstruction, paper-ready summary (§9), addendum (§10: bond partition vs duplication, invariant granularity, duplicated-bond variants, the exact error split), referee cell |
-| `kagome_delta.py` | Task-4 engine: Δ-chain/ring builders, dense + Sz-sector-exact ground manifolds, cover combinatorics, permutation symmetries, singlet-absorption check, contraction/lift maps, triplet-kink closed forms, chain scan, persistence, smoke test |
-| `results/*.npz` | Manifolds, map structure, chain scan, kagome check (auto-loaded) |
-| `figures/` | Clusters, the 7 covers, kernel doublet bond map, Δ-chain ledger, bond bookkeeping (invariance + drift) |
+| Lemma 1 | A dimer on two sites of a triangle fixes its energy at -3, however the third site is entangled |
+| Lemma 2 (claim 1) | Exactly 7 of the 27 choices of one bond per triangle are valid covers. The exclusion is equivalent to the existence of a cover |
+| Theorem 1 (claim 2, energy) | $E_0 = -9$ with degeneracy 8, and every ground state has energy -3 on each triangle. Hence $E_A + E_C = -6$, the original ground energy |
+| Proposition 3 (claim 2, copy) | An exact symmetry exchanges 0 and 0' |
+| Theorem 4 (claim 2, copy) | Contracting the pair (13,0') with a singlet maps the 8 ground states onto the 6 original ones and loses exactly one doublet |
+| Theorem 4b | The contraction is local, but no local operation on site 0 reverses it |
+| Theorem 5 | Open chains of $n$ triangles have $E_0 = -3n$ for every $n$. Their degeneracy, $2(n+1)$, is verified for $n$ = 1 to 7 |
+| Proposition 6 | The construction needs $2T \leq N$ ($T$ triangles, $N$ sites). The Kagome bulk has $2T = 4N/3$, so it cannot work there |
 
-Task-1/2/3 engines are imported from `../1_Task/`, `../2_Task/`, `../3_Task/` (never
-copied); `kagome_delta.py` puts them on `sys.path` itself. `python kagome_delta.py`
-runs the 8-assert smoke test.
+* *What is not reconstructed.* Single bond energies are not preserved one by one: over 200 random ground states the largest change in a bond is typically about 0.9 and reaches almost 1.9. The sum $E_A + E_C = -6$ holds in all of them.
+* *No bond is counted twice* (§10, the advisor's follow-up question). Each original bond has exactly one image, so the energies simply add up.
+* *Use in a variational calculation.* For any state, $(E_A + E_C) + 6 = (E + 9) - (E_B + 3)$, with $E$ the total energy. It is enough to monitor that the dummy triangle stays at $E_B = -3$.
 
-Two solver gotchas are handled explicitly (see module docstrings): dense manifolds
-avoid the Task-2 `dc.project_sz` garbage-column issue, and the chain scan avoids
-`eigsh`'s silent failure to resolve high degeneracies (it returned deg 13 instead of
-16 at n_tri = 7) by one dense diagonalization *inside the Sz = +½ sector*, with the
-total degeneracy inferred rigorously from ⟨S²⟩ = ¾ per column (zero variance at the
-spectrum floor).
+*Scope.* The existence of a dimer cover is proved sufficient for these results, not necessary.
 
-## Requirements & running
+## Files
 
-Same environment as Tasks 1–3 (`qiskit>=2.0`, `scipy`, `numpy`, `matplotlib`).
-Deterministic (fixed seeds). With `results/` populated (this repo state) the notebook
-re-runs in ~1 minute; from scratch the only nontrivial cell is the chain scan (~1 min).
+* `kagome_delta.py`: clusters and chains, exact ground spaces, dimer covers, symmetries, the contraction and its kernel, and self-test. It is named after the open $\Delta$ (sawtooth) chains that these clusters are.
+* `results/`: ground spaces, chain counts and data of the addendum.
+* `figures/`: clusters, the 7 covers, the lost doublet, chain counts and bond bookkeeping.
+
+The module imports those of Tasks 1 to 3. `python kagome_delta.py` runs its 8 checks in a few seconds.
+
+## Reproducing
+
+Same environment as Task 1. Seeds are fixed. The notebook runs in seconds with `results/` in place and in about 1 minute from scratch. Its last cell asserts every number again.
+
+With other library versions one `assert` of §10 can stop the run (seen with qiskit 2.5 and numpy 2.5). It requires a difference above 0.05 between two correlations of a random ground state, and that state depends on the basis that the linear-algebra library returns for the degenerate level. The results do not depend on it.

@@ -1,44 +1,40 @@
-# Proof-of-Concept: Heisenberg-gate layers toward a Quantum Spin Liquid, *without* Hamiltonian calibration
+# Task 1: Layers of Heisenberg Gates toward a Quantum Spin Liquid
 
-## The idea
+[`PoC_Heisenberg_layers_QSL.ipynb`](PoC_Heisenberg_layers_QSL.ipynb) tests whether an ansatz that respects the spin symmetry reaches the benchmark energy without calibrating the Hamiltonian.
 
-The paper compensates for the low expressiveness of a hardware-efficient `RealAmplitudes` ansatz by calibrating the Hamiltonian ($J \to J' \approx 2$ on
-the defect triangles). This PoC tests the opposite route: an ansatz built from Heisenberg (eSWAP) gates $U_H(\theta)=e^{-i\theta(XX+YY+ZZ)/4}$, which commute with $S^2_{\text{total}}$ and therefore stay in the correct spin sector by construction; no calibration needed ($J=1$ uniform throughout).
+The paper uses `RealAmplitudes`, a hardware-efficient ansatz, and compensates for its low expressiveness by raising $J$ to $J' \approx 2$ on the defect triangles. This task keeps $J = 1$ and changes the ansatz instead. The Hamiltonian Variational Ansatz (HVA) used here is made of Heisenberg (eSWAP) gates, $U_H(\theta) = e^{-i\theta(XX+YY+ZZ)/4}$, which commute with the total spin. Started from a product of singlets, it never leaves the correct spin sector.
 
-## Key results
+## Results
 
-![PoC summary](figures/poc_summary.png)
-
-| System | Ansatz | Best energy error | $\langle S^2\rangle$ |
+| System | Ansatz | Energy error | $\langle S^2\rangle$ (exact value) |
 |---|---|---|---|
-| 19 sites (odd → doublet) | `RealAmplitudes` baseline | 14.4 % | 2.18 (SU(2) broken) |
-| 19 sites | **HVA, hybrid two-phase** | **0.52 %** | 0.75 exact at every depth |
-| 12 sites (even → singlet) | **HVA** | **0.01 %** (fidelity 0.998) | 0.00 exact |
-| 16 sites (even) | **HVA** | 0.38 % | 0.00 exact |
+| 19 sites | `RealAmplitudes`, baseline | 14.4% | 2.18 (0.75) |
+| 19 sites | HVA, full sweep, 120 parameters | 0.80% | 0.75 (0.75) |
+| 19 sites | HVA, two phases, 180 parameters | 0.52% | 0.75 (0.75) |
+| 16 sites | HVA, 4 layers | 0.38% | 0 (0) |
+| 12 sites | HVA, 6 layers | 0.01% | 0 (0) |
 
-Beyond the energy (all vs. exact diagonalization): on 12 sites the ansatz reproduces all pair correlations at RMS 0.005 (14× better than static dimers); on 19 sites the 0.52 % state builds ~88 % of the ground state's entanglement entropy and has **F = 0.41** overlap with the (degenerate doublet) ground-state subspace.
+![Energy error of each method on a logarithmic scale](figures/poc_summary.png)
 
-## Method highlights
+*Energy error of each method against exact diagonalization, all with* $J = 1$.
 
-- **Adjoint (backprop-style) analytic gradient** for the HVA on a fast tensor-contraction statevector engine — the full gradient at ~3× the cost of one energy evaluation. This is what breaks the optimization plateau (COBYLA stalls at ~4 %).
-- **Two-phase hybrid recipe** (the PoC's methodological contribution): explore cheaply with a *symmetric* HVA (one θ per edge-color class, ~5 params/layer), expand the solution to per-bond parameters (identical state, freer parametrization), then refine with the full HVA. Strictly better than a full sweep at equal compute budget.
-- **MPS scaling with an honest double-χ protocol** (optimize at χ=64, quote at χ=128): reaches 26–47 sites, establishes the defect-triangle gap baselines, and *measures* where Aer-MPS stops being faithful (deep circuits at 47 qubits). The notebook's debugging notes document every failure mode found and the evidence used to fix or rule out each candidate solution.
+* *Two-phase optimization.* Explore with one shared angle per edge colour (30 parameters), copy the solution to one angle per bond (180 parameters, same state) and refine. This is the methodological contribution of the task: 0.52%, against 0.80% for the full sweep from scratch.
+* *Analytic gradient.* The adjoint method gives the whole gradient at the cost of about 3 energy evaluations. With COBYLA the 19-site error stalled at 3.9%.
+* *Correlations converge more slowly than the energy.* On 12 sites the fidelity is 0.998 and all pair correlations are reproduced with an RMS error of 0.005. On 19 sites the 0.52% state has 88% of the mean entanglement entropy of the ground state, but a fidelity of only 0.41 with the ground doublet.
+* *Larger sizes.* Matrix product states (MPS) reach 26 and 47 sites. At 26 sites, without an analytic gradient, the optimization does not improve on static dimers. At 47 sites the notebook gives the analytic baseline and measures where the simulator stops being faithful.
 
-## Repository layout
+*Scope.* The baseline was optimized with COBYLA and a small budget, and the paper reports about 7% for the same ansatz. The comparison of $\langle S^2\rangle$ is independent of the optimizer; that of the energies is not.
 
-| Path | Contents |
-|---|---|
-| `PoC_Heisenberg_layers_QSL.ipynb` | The full study — self-contained report, all outputs and figures embedded |
-| `kagome_hva.py` | Heisenberg gate, $S^2$ operator, fast statevector engine, adjoint gradient, sweeps, symmetric/hybrid variants, persistence, correlation/entropy analysis |
-| `kagome_mps.py` | Star-chain lattice family generator (12–47 sites), MPS energy evaluator, symmetric sweep with monotonicity guarantee |
-| `files/kagome_common.py` | Earlier reproduction of the paper's calibrated-Hamiltonian baseline (used as experimental control) |
-| `results/*.npz` | Persisted optimal parameter vectors (the notebook auto-loads them, so analysis cells run without re-optimizing) |
-| `figures/` | Exported summary figure |
+## Files
 
-## Requirements & running
+* `kagome_hva.py`: Heisenberg gate, $S^2$ operator, statevector engine, adjoint gradient, full, symmetric and two-phase sweeps, correlations and entropy.
+* `kagome_mps.py`: generator of the lattice family (12 to 47 sites), MPS energies and symmetric sweep.
+* `files/kagome_common.py`: earlier reproduction of the paper, used for the baseline. `files/reproduccion.ipynb` (in Spanish) contains that reproduction and a check of the gate decomposition.
+* `results/`: optimal parameters of every sweep.
+* `figures/`: summary figure and circuit drawings.
 
-Python ≥ 3.12 with `qiskit>=2.0` (tested on 2.3.0), `qiskit-aer` 0.17, `qiskit-algorithms`,`scipy`, `numpy`, `networkx`, `matplotlib`.
+## Reproducing
 
-The notebook is fully deterministic (fixed seeds) and self-contained: a top-to-bottom **Run All takes ~3.5–4 h** on a laptop (8 GB RAM is enough, but run the kernel alone; the 19-qubit cells use ~1 GB and the sweeps are CPU-heavy). Thanks to the persisted optima in `results/`, the analysis cells (Sec. 4.6) can also be run directly after executing only the two setup cells at the top.
+Requires `qiskit>=2.0`, `qiskit-aer`, `numpy`, `scipy`, `networkx`, `matplotlib` and `pylatexenc`. Seeds are fixed.
 
-
+A full run takes 3.5 to 4 h on a laptop with 8 GB of RAM; the 19-site cells use about 1 GB. The analysis of correlations and entanglement (§4.6) does not need the sweeps: run the first code cells of §1.5 and §2 and go to §4.6, which loads the optima from `results/`. Its fidelity cell also needs `import time`.

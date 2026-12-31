@@ -1,83 +1,38 @@
-# Divide-and-Conquer VQE with SU(2)-preserving junction gates
+# Task 2: Divide-and-Conquer VQE with Symmetric Junctions
 
-## The idea
+[`DnC_VQE_Kagome.ipynb`](DnC_VQE_Kagome.ipynb) splits the 19-site cluster of Task 1 into two regions, optimizes each one separately, freezes the circuits and rejoins them by optimizing only the gates on the interface.
 
-Sec. 4 of the paper scales VQE by splitting the lattice into subregions
-("local VQE"), freezing the optimized sub-circuits, and re-joining them with a handful
-of junction $R_y(\theta)$ rotations ("global VQE", Fig. 4). This task repeats that
-strategy on the 19-site KAFH lattice of Task 1 without breaking SU(2): every gate —
-dimer preparations, local HVA layers, *and the junction gates* — is the Heisenberg /
-eSWAP gate $U_H(\theta)=e^{-i\theta(XX+YY+ZZ)/4}$, so $\langle S^2\rangle$ stays in the
-correct spin sector at every stage by construction ($J=1$ uniform, no Hamiltonian
-calibration anywhere).
+This is the strategy of Sec. 4 of the paper, whose junctions are $R_y$ rotations and break the spin symmetry. Here the singlet preparations, the local layers and the junctions all preserve the total spin, so $\langle S^2\rangle = 0.75$ in every 19-site run.
 
-## The partition (validated against the Task-1 `edges_19` itself)
+## Results
 
-* **Subregion 1** — sites 0–10 (11 sites, odd → doublet), 14 bonds, 5 dimers + spinon
-  on site 10 (at the interface).
-* **Subregion 2** — sites 11–18 (8 sites, even → singlet), 10 bonds, perfect 4-dimer
-  cover — which turns out to be its exact ground state (Majumdar–Ghosh-like), so
-  Step 1 for this region costs 0 gates and 0 parameters.
-* **Interface** — 6 bonds; the cut splits three corner-sharing triangles, and two of
-  them share site 11 (several *coupled* junctions, not one).
+| 19 sites | Junction parameters | Energy error |
+|---|---|---|
+| Frozen regions, no junctions | 0 | 5.47% |
+| Local VQE states and junctions | 24 | 3.56% (3.43% with more iterations) |
+| Exact local circuit (14 parameters) and junctions | 24 | 1.64% |
+| Control: exact local states from diagonalization | 24 | 1.71% |
 
-## Method highlights
+For reference, the single circuit of Task 1 reaches 0.80% with 120 parameters and 0.52% with 180.
 
-- **Step 1 reuses Task-1 machinery unchanged** (`K.HVASimulator` on each subregion,
-  L-BFGS-B + adjoint gradient); everything new lives in `kagome_dc.py`.
-- **Matrix-free global VQE** (`RecombinationVQE`): the frozen concatenated state is
-  absorbed into $|\psi_0\rangle$ and $H|\psi\rangle$ is applied bond-by-bond — no
-  $2^{19}$ sparse operator is ever built, and
-  the adjoint gradient over the junction angles costs ~3 energy evaluations.
-- **The stationarity no-go, measured**: exact local ground states make the naive
-  concatenation an exact critical point of the junction optimization
-  ($\langle[A,H]\rangle=0$), so junction VQE *requires* random multi-starts — the
-  notebook measures $\|\nabla E\|_{\theta=0}\sim10^{-16}$ and keeps the frozen state
-  as a fallback candidate in every run.
-- **H_SEL**: A reduced junction Hamiltonian was constructed for this cut by retaining the bonds within {junction site} ∪ {immediate neighbours}, corresponding to 21 of 30 bonds (63 of 90 Pauli terms). Its optimization performance was then compared directly with that of the full Hamiltonian.
-- **Metric discipline from the start** (Task-1 Sec. 4.6c lesson): fidelities are
-  projections onto the full *degenerate ground manifold* (doublets everywhere), and
-  every optimization is repeated with ≥5 seeds and reported mean ± std.
-- **Error attribution**: an exact-frozen control (junction VQE on top of exact local
-  states) separates interface-expressivity error from local-VQE suboptimality, plus a
-  spinon-placement control for the dimer-cover choice.
+* *The partition.* Region 1 has 11 sites and 14 bonds (a doublet), region 2 has 8 sites and 10 bonds (a singlet), and 6 bonds join them. The dimer cover of region 2 is its exact ground state, so it needs no layers and no parameters.
+* *Where the error comes from.* In the first pipeline, 1.82 of the 3.56 points belong to the interface and 1.74 to the local VQE of region 1. Moving the unpaired spin to site 0 makes that region exact with 14 parameters and removes the local part.
+* *The start is a stationary point.* The junction gradient vanishes at zero angles ($10^{-15}$), so every optimization needs random starts. Task 3 proves why.
+* *A reduced Hamiltonian is enough.* Optimizing on the 21 of 30 bonds next to the junctions gives the same error as the full Hamiltonian (3.556% against 3.559%).
+* *26 sites.* Both regions are doublets, and a plain product of them keeps half of its weight in the wrong spin sector. They have to be joined through the Clebsch-Gordan singlet. The pipeline runs on $2^{26}$ amplitudes with $\langle S^2\rangle = 0$, but two layers of junctions gain only 0.0033 in energy, and the state ends 0.24% above the bound set by two exact separate regions.
 
-## Follow-ups (§9 of the notebook)
+*Scope.* The floor of 1.6% to 1.8% is what 5 seeds find with 4 layers on the cut bonds, not a bound. The 26-site run uses 2 seeds and has no exact reference energy.
 
-- **(a) Exact-local pipeline**: §3.1's spinon@0 cover makes subregion 1 locally exact
-  (14 params, reps=1); freezing it makes the deployable circuit start exactly at the
-  E₁+E₂ bound, and the junction VQE then works from perfect locals.
-- **(b) Prolongation**: `RecombinationVQE.refine` restarts L-BFGS from the saved optima
-  of every iteration-capped run (+400 its).
-- **(c) 26 sites**: `chain(3)` nests `chain(2)` as a prefix, so subregion 1 *is* the
-  19-site system — Step 1 is recycled from the Task-1 hybrid optimum via a graph
-  isomorphism + statevector qubit permutation (energy preserved to 1e-8). The junction
-  VQE (4 cut bonds, H_SEL objective) runs matrix-free at 2²⁶. Key physics: two odd
-  fragments are both doublets and SU(2) junctions cannot change total-spin sector
-  weights, so recombination must go through the Clebsch–Gordan singlet combination
-  of the local multiplets (`apply_s_minus` + `singlet_combination`) — a bare Sz=0
-  product start would carry 50% S=1 weight forever.
+## Files
 
-## Repository layout
+* `kagome_dc.py`: partition and its check, exact references, frozen states, junction optimizer without sparse matrices (`RecombinationVQE`), reduced Hamiltonian, 26-site recombination and circuit drawings.
+* `results/`: exact references and optima.
+* `figures/`: partition, errors, interface bonds and entropy, circuits.
 
-| Path | Contents |
-|---|---|
-| `DnC_VQE_Kagome.ipynb` | The full study — partition, references, both VQE steps, interface microscopy, cost ledger, discussion |
-| `kagome_dc.py` | Partition + checker, degenerate-subspace references, frozen-state embedding, matrix-free `RecombinationVQE`, H_SEL, multi-seed wrappers, resource counting, mpl circuit drawings |
-| `results/*.npz` | Persisted references and optima (auto-loaded; heavy cells resume mid-grid) |
-| `figures/` | Partition map, error curves, interface bond/entropy maps, colored circuits |
+The module imports `../1_Task/`.
 
-Task-1 modules are imported from `../1_Task/` (never copied); `kagome_dc.py` adds that
-directory to `sys.path` itself.
+## Reproducing
 
-## Requirements & running
+Same environment as Task 1. Seeds are fixed.
 
-Same environment as Task 1 (`qiskit>=2.0`, `scipy`, `numpy`, `networkx`, `matplotlib`
-+ `pylatexenc` for `draw(output='mpl')`). Deterministic (fixed seeds). First full
-**Run All ≈ 1.5–2.5 h** for §1–8 (the Step-2 grids dominate; each saves after every
-depth, so an interrupted run resumes where it stopped); the §9 follow-ups add up to
-~3 h more if recomputed from scratch, dominated by the 26-qubit junction VQE. With `results/` populated, a re-run takes
-minutes (the 26-qubit cells rebuild their statevectors even when loading cached
-optima). RAM: the 19-site ED needs ~2–3 GB transient (cached in `results/ed19.npz`)
-and the 26-qubit junction VQE peaks at ~4 GB (blocked kernels; the cell checks for
-≥4.5 GB free and refuses otherwise).
+With `results/` in place the notebook runs in minutes. From scratch, §1 to §8 take 1.5 to 2.5 h and §9 up to 3 h more, mostly for the 26-site run; the long cells save after each depth and resume where they stopped. The 19-site diagonalization needs 2 to 3 GB of RAM and the 26-site junctions about 4 GB (the cell stops if less than 4.5 GB are free).
