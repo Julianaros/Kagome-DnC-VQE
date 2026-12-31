@@ -1,6 +1,6 @@
 # QIntern 2026: Variational Quantum Eigensolvers for the Kagome Antiferromagnet
 
-Research internship project on the spin-1/2 antiferromagnetic Heisenberg model on the Kagome lattice (KAFH), advised by Prof. Muhammad Ahsan. It builds on the paper *Utility-scale Experimental Quantum Computation with Hardware-Efficient Ansätze and Calibrated Hamiltonian* ([arXiv:2507.06361](https://arxiv.org/abs/2507.06361)), which calibrates the Hamiltonian to compensate for a simple ansatz. Here the Hamiltonian is never modified ($J = 1$ on every bond) and every gate preserves the total spin.
+Research internship project on the spin-1/2 antiferromagnetic Heisenberg model on the Kagome lattice (KAFH), advised by Prof. Muhammad Ahsan. It builds on the paper *Utility-scale Experimental Quantum Computation with Hardware Efficient Ansätze and Calibrated Hamiltonian* ([ACM Trans. Quantum Comput. 7, 4, Article 25, 2026](https://doi.org/10.1145/3815786)), which calibrates the Hamiltonian to compensate for a simple ansatz. Here the Hamiltonian is never modified ($J = 1$ on every bond) and every gate preserves the total spin.
 
 | Task | Question | Result |
 |---|---|---|
