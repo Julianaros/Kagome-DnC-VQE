@@ -1,0 +1,19 @@
+#Archivos auxiliares de LaTeX
+*.aux
+*.bbl
+*.blg
+*.fdb_latexmk
+*.fls
+*.lof
+*.log
+*.lot
+*.nav
+*.out
+*.snm
+*.toc
+*.vrb
+*.synctex.gz
+
+#Sistema operativo
+*:Zone.Identifier
+.DS_Store

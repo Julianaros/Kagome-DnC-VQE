@@ -43,6 +43,8 @@ The product of exact fragments comes from diagonalization, not from a circuit.
 
 Each task folder has its notebook with saved outputs, a Python module, `results/` (stored optima and exact references), `figures/` and a README. Later tasks import the modules of the earlier ones through relative paths, so the folder layout has to stay as it is.
 
+[`Talk/`](Talk/) contains the slides of my talk about this project at Qiskit Fall Fest 2026 (in Spanish).
+
 The download is about 100 MB, most of it two exact 25-site states in `5_Task/results/`.
 
 ## Reproducing

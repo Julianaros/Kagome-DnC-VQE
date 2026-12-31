@@ -1,0 +1,1043 @@
+% ============================================================
+%  main.tex: diapositivas de la charla del Qiskit Fall Fest 2026
+%
+%  Compilar:   latexmk -pdf main.tex   (pdfLaTeX, dos pasadas o más)
+%  Sin pasos:  añadir "handout" a las opciones de la clase
+%  Requiere:   tema metropolis, quantikz2, kagome_patch.tex, kagome_nav.tex
+%  Figuras:    figs/qintern/ (F1 a F8) se calcularon con los resultados de
+%              las tareas de este repositorio. Las notas "Datos" indican los
+%              archivos, con rutas desde la raíz del repositorio
+% ============================================================
+\documentclass[aspectratio=169,10pt]{beamer}
+
+% Sin efecto en el PDF: beamer fija la página en 16 x 9 cm
+\setlength{\paperwidth}{18cm}
+\setlength{\paperheight}{10.125cm}
+
+\usetheme{metropolis}
+\setbeamersize{text margin left=7mm,text margin right=7mm}
+\usepackage[utf8]{inputenc}
+\usepackage[spanish,es-noshorthands]{babel}
+\usepackage{mathpazo}
+\usepackage{amsmath,amssymb}
+\usepackage{bm}
+\usepackage{braket}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{graphicx}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,calc,decorations.pathmorphing,quantikz2}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{qrcode}
+\usepackage{appendixnumberbeamer}  % el total de páginas no cuenta el respaldo
+\usepackage{transparent}           % atenuado de \revela
+
+% ---------- Paleta ----------
+\definecolor{NavyPrimary}{HTML}{1C2B4A}
+\definecolor{NavyDark}{HTML}{10192E}
+\definecolor{SlateAccent}{HTML}{3E6E92}
+\definecolor{TealAccent}{HTML}{2E8B8B}
+\definecolor{Charcoal}{HTML}{2B2B2B}
+\definecolor{LightBg}{HTML}{F5F6F8}
+\definecolor{MutedGray}{HTML}{6B7280}
+\definecolor{SuccessGreen}{HTML}{2F7D5E}
+\definecolor{TitleBlue}{HTML}{6A9BE6}   % resaltado del título en la portada
+\definecolor{KagomeGray}{HTML}{CFCFC9}  % red kagome de fondo
+% Los mismos colores de las figuras, para citarlas en el texto
+\definecolor{FigBlue}{HTML}{2A78D6}
+\definecolor{FigGreen}{HTML}{1BAF7A}
+\definecolor{FigRed}{HTML}{E34948}
+
+\setbeamercolor{palette primary}{bg=NavyPrimary,fg=white}
+\setbeamercolor{background canvas}{bg=white}
+\setbeamercolor{frametitle}{bg=NavyPrimary,fg=white}
+\setbeamercolor{progress bar}{fg=TealAccent,bg=MutedGray!30}
+\setbeamercolor{title separator}{fg=TealAccent}
+\setbeamercolor{progress bar in head/foot}{fg=TealAccent,bg=MutedGray!30}
+\setbeamercolor{alerted text}{fg=TealAccent}
+\setbeamercolor{normal text}{fg=Charcoal}
+\setbeamercolor{block title example}{bg=SuccessGreen,fg=white}
+\setbeamercolor{block body example}{bg=SuccessGreen!8,fg=Charcoal}
+
+\setbeamertemplate{frame numbering}[fraction]
+\setbeamertemplate{section in toc}[sections numbered]
+\metroset{block=fill,sectionpage=none,numbering=fraction,progressbar=frametitle}
+
+% ---------- Revelado por pasos ----------
+% Lo que aún no toca se ve al 10 %:
+%   \item<2->                     texto e ítems (lo hace beamer)
+%   \revela<2->{...}              bloques, imágenes y dibujos completos
+%   \begin{scope}[revela=<2->]    partes de un tikzpicture
+\setbeamercovered{transparent=10}
+\long\def\revela<#1>#2{\alt<#1>{#2}{{\transparent{0.1}#2}}}
+\tikzset{revela/.code args={<#1>}{\alt<#1>{}{\pgfkeysalso{opacity=0.1,transparency group}}}}
+
+% ---------- Código (listings) ----------
+\lstdefinestyle{qiskit}{language=Python, basicstyle=\ttfamily\scriptsize,
+  keywordstyle=\color{SlateAccent}\bfseries, commentstyle=\color{MutedGray}\itshape,
+  stringstyle=\color{TealAccent}, showstringspaces=false, columns=fullflexible,
+  keepspaces=true, literate={θ}{{$\theta$}}1, aboveskip=1pt, belowskip=1pt}
+
+% ---------- Notación ----------
+\newcommand{\Sv}{\mathbf{S}}
+\newcommand{\Stot}{\mathbf{S}_{\mathrm{tot}}}
+\newcommand{\UH}{U_{\!H}}
+\newcommand{\up}{{\uparrow}}
+\newcommand{\dn}{{\downarrow}}
+
+% ---------- Red kagome (fondo y navegación) ----------
+% Estilos: kbond (enlaces), ksite y \ksiteradius (sitios), navbond (enlaces de \kagomenav)
+\input{kagome_patch.tex}
+\input{kagome_nav.tex}
+\tikzset{navbond/.style={draw=KagomeGray, line width=2pt, line cap=round}}
+\newlength{\ksiteradius}
+\tikzset{kbond/.style={draw=KagomeGray, line width=3pt, line cap=round},
+         ksite/.style={fill=KagomeGray}}
+
+% ---------- Portadilla de sección ----------
+% Uso: \sectiondivider{título} justo después de \section; \\ parte el título en líneas
+\newcounter{secnum}
+\newcommand{\sectiondivider}[1]{%
+\stepcounter{secnum}%
+{\setbeamertemplate{footline}{}
+\begin{frame}[plain]
+\begin{tikzpicture}[remember picture, overlay]
+  \fill[white] (current page.south west) rectangle (current page.north east);
+  \fill[TealAccent] (current page.north west) rectangle ([yshift=-0.34cm]current page.north east);
+  \fill[NavyPrimary] (current page.north west) rectangle ([yshift=-0.28cm]current page.north east);
+  % Número de fondo: con \scalebox porque la fuente cmss no llega a ese tamaño
+  \node[anchor=south west, inner sep=0pt, text=NavyPrimary, opacity=0.13]
+    at ([xshift=1.9cm,yshift=0.1cm]current page.south west)
+    {\scalebox{4}{\Huge\bfseries\thesection}};
+  \begin{scope}[shift={($(current page.east)+(-3.3cm,-0.2cm)$)},
+                navbond/.style={draw=KagomeGray, line width=2.6pt, line cap=round}]
+    \kagomenav[5cm]{\value{section}}
+  \end{scope}
+  \node[anchor=west, text=NavyPrimary, font=\Huge\bfseries, align=left] (sectitle)
+    at ([xshift=2.0cm]current page.west) {#1};
+  \node[anchor=south west, text=TealAccent, font=\bfseries\small, inner xsep=0pt]
+    at ([xshift=0.02cm]sectitle.north west) {SECCIÓN \thesection\ / \totalsec};
+\end{tikzpicture}
+\end{frame}
+}}
+
+% ---------- Flechas de espín ----------
+% Uso: \spinup{(x,y)}{color} y \spindn{(x,y)}{color}
+\newcommand{\spinup}[2]{\draw[-{Latex[length=2mm]}, very thick, #2] ($#1+(0,-0.28)$) -- ($#1+(0,0.28)$);}
+\newcommand{\spindn}[2]{\draw[-{Latex[length=2mm]}, very thick, #2] ($#1+(0,0.28)$) -- ($#1+(0,-0.28)$);}
+
+\title{Energía del estado fundamental del antiferromagneto de Heisenberg de espín 1/2 en la red de Kagome mediante VQE sin calibración hamiltoniana}
+\author{Julián Armando Aros González}
+\institute{Qiskit Fall Fest 2026 — Sede Universidad Distrital Francisco José de Caldas}
+\date{\today}
+
+\begin{document}
+
+% ========== Portada ==========
+{
+\setbeamertemplate{footline}{}
+\begin{frame}[plain]
+\begin{tikzpicture}[remember picture, overlay]
+  \fill[white] (current page.south west) rectangle (current page.north east);
+  % Red kagome a la derecha, recortada por el borde de la página
+  \begin{scope}
+    \clip (current page.south west) rectangle (current page.north east);
+    \begin{scope}[shift={($(current page.center)+(4.9cm,0.15cm)$)}, scale=1.48]
+      \setlength{\ksiteradius}{5.2pt}\kagomepatch
+    \end{scope}
+  \end{scope}
+  % Título y datos de la charla
+  \node[anchor=north west, inner sep=0pt, text width=9.9cm, align=left]
+    at ([xshift=1.0cm,yshift=-1.0cm]current page.north west) {%
+    {\raggedright\hyphenpenalty=10000\fontsize{17}{21}\selectfont\bfseries
+      \textcolor{TitleBlue}{Energía del estado fundamental} del antiferromagneto de Heisenberg de espín 1/2
+      \textcolor{TitleBlue}{en la red de Kagome} mediante VQE sin calibración hamiltoniana\par}
+    \vspace{12pt}
+    {\color{MutedGray}\rule[0.5ex]{0pt}{0pt}\tikz\draw[MutedGray, dashed, line width=0.9pt] (0,0)--(7.5,0);\par}
+    \vspace{8pt}
+    {\color{MutedGray}\small QIntern 2026 $\cdot$ QWorld \par}
+    \vspace{5pt}
+    {\color{MutedGray}\small Mentor: Dr.\ Muhammad Ahsan\par}
+    \vspace{14pt}
+    {\color{NavyPrimary}\normalsize\bfseries Julián Armando Aros González\par}
+    \vspace{2pt}
+    {\color{MutedGray}\footnotesize Qiskit Fall Fest 2026 $\cdot$ Universidad Distrital Francisco José de Caldas\par}
+  };
+\end{tikzpicture}
+\end{frame}
+}
+
+% ========== Contenido ==========
+\begin{frame}{Contenido}
+\tableofcontents
+\end{frame}
+
+% ========== 1. Materia condensada ==========
+\section{Materia condensada}
+\sectiondivider{Materia\\condensada}
+
+% Columna del templo: #1 = x del centro, #2 = color, #3 = texto
+\newcommand{\cmcolumna}[3]{%
+  \begin{scope}[shift={(#1,0)}]
+    % Base
+    \filldraw[fill=NavyPrimary!10, draw=NavyPrimary, thick] (-2.05,0.54) rectangle (2.05,0.72);
+    \filldraw[fill=NavyPrimary!7, draw=NavyPrimary, thick, rounded corners=2pt] (-1.92,0.72) rectangle (1.92,0.88);
+    % Fuste
+    \filldraw[fill=#2!7, draw=NavyPrimary, thick]
+      (-1.82,0.88) .. controls (-1.87,2.2) and (-1.79,3.5) .. (-1.65,4.50)
+      -- (1.65,4.50) .. controls (1.79,3.5) and (1.87,2.2) .. (1.82,0.88) -- cycle;
+    % Acanaladuras, solo en los bordes para no tapar el texto
+    \foreach \t in {0.88,0.95} {
+      \draw[#2!50, line width=0.7pt] ({-\t*1.82},0.95) -- ({-\t*1.65},4.43);
+      \draw[#2!50, line width=0.7pt] ({\t*1.82},0.95) -- ({\t*1.65},4.43);}
+    % Capitel
+    \filldraw[fill=NavyPrimary!12, draw=NavyPrimary, thick] (-1.78,4.50) rectangle (1.78,4.64);
+    \foreach \s in {-1,1} {
+      \filldraw[fill=NavyPrimary!10, draw=NavyPrimary, thick] ({\s*1.84},4.48) circle (0.21);
+      \draw[NavyPrimary] ({\s*1.84},4.48) circle (0.11);
+      \fill[NavyPrimary] ({\s*1.84},4.48) circle (0.035);}
+    \filldraw[fill=NavyPrimary!10, draw=NavyPrimary, thick] (-2.02,4.64) rectangle (2.02,4.78);
+    % Texto, anclado arriba
+    \node[anchor=north, text width=2.72cm, inner sep=0pt,
+          font=\scriptsize, execute at begin node={\hyphenpenalty=10000\exhyphenpenalty=10000}] at (0,4.28) {#3};
+  \end{scope}}
+
+\begin{frame}{1. Materia condensada: dos pilares}
+\centering
+\begin{tikzpicture}[line join=round]
+  % Escalones
+  \foreach \w/\ya/\yb in {5.20/0.00/0.18, 5.00/0.18/0.36, 4.80/0.36/0.54}
+    \filldraw[fill=NavyPrimary!14, draw=NavyPrimary, thick] (-\w,\ya) rectangle (\w,\yb);
+
+  % Pilar I
+  \begin{scope}[revela=<2->]
+  \cmcolumna{-2.9}{SlateAccent}{%
+    {\centering{\small\bfseries\color{SlateAccent}Pilar I}\\[1pt]
+     \textbf{Muchos cuerpos}\par}\vspace{6pt}
+    {\raggedright\itshape ¿Qué hacen $10^{23}$ partículas?\par}\vspace{6pt}
+    {\raggedright
+    \textbullet~\textit{More is different}\\[2pt]
+    \textbullet~Simetría rota\\[2pt]
+    \textbullet~Parámetro de orden\par}}
+  \end{scope}
+
+  % Pilar II
+  \begin{scope}[revela=<3->]
+  \cmcolumna{2.9}{TealAccent}{%
+    {\centering{\small\bfseries\color{TealAccent!80!black}Pilar II}\\[1pt]
+     \textbf{Fases de la materia}\par}\vspace{8pt}
+    {\raggedright
+    \textbf{1.}~¿Cómo se disponen los \textbf{átomos}?\\[2pt]
+    \textbf{2.}~¿Cómo se mueven los \textbf{electrones}?\\[2pt]
+    \textbf{3.}~¿Cómo se ordenan los \textbf{espines}?\par}}
+  \end{scope}
+
+  % Techo: es lo primero que aparece
+  \begin{scope}[revela=<1->]
+  \filldraw[fill=NavyPrimary!10, draw=NavyPrimary, thick] (-4.95,4.78) rectangle (4.95,5.04); % arquitrabe
+  \filldraw[fill=NavyPrimary, draw=NavyPrimary, thick] (-4.95,5.04) rectangle (4.95,5.50);    % friso
+  
+  \filldraw[fill=NavyPrimary!14, draw=NavyPrimary, thick] (-5.15,5.50) rectangle (5.15,5.64); % cornisa
+  \filldraw[fill=NavyPrimary!6, draw=NavyPrimary, thick] (-5.15,5.64) -- (5.15,5.64) -- (0,6.50) -- cycle;
+  \draw[NavyPrimary!45] (-4.55,5.74) -- (4.55,5.74) -- (0,6.34) -- cycle;                      % tímpano
+  \node[font=\small\bfseries, text=NavyPrimary] at (0,5.96) {Materia condensada};
+  \end{scope}
+\end{tikzpicture}
+\end{frame}
+
+% \imgslot{archivo}{ancho}{alto}{texto}: imagen, o un recuadro con el texto si falta el archivo
+\providecommand{\imgslot}[4]{%
+  \IfFileExists{#1}{\includegraphics[width=#2,height=#3,keepaspectratio]{#1}}{%
+  \begin{tikzpicture}
+    \draw[MutedGray, dashed, rounded corners=3pt, fill=MutedGray!6] (0,0) rectangle (#2,#3);
+    \node[font=\scriptsize, text=MutedGray, align=center, text width=#2-6pt]
+      at ($(0,0)!0.5!(#2,#3)$) {#4\\[2pt]{\tiny\texttt{\detokenize{#1}}}};
+  \end{tikzpicture}}}
+
+% Primera página de Anderson (1972); trim recorta los márgenes del escaneo
+\begin{frame}{1.1 Muchos cuerpos: \textit{More is different}}
+\begin{columns}[T,onlytextwidth]
+\column{0.50\textwidth}
+\begin{block}{Hamiltoniano del sólido cristalino}
+\footnotesize Electrones ($\mathbf r_i$) y núcleos ($\mathbf R_I$, $Z_I$), unid.\ gaussianas:
+\vspace{-4pt}
+\begin{align*}
+\hat H ={}& \underbrace{\sum_i \frac{\hat{\mathbf p}_i^{\,2}}{2m_e}}_{\hat T_e}
+ + \underbrace{\sum_I \frac{\hat{\mathbf P}_I^{\,2}}{2M_I}}_{\hat T_N}
+ + \underbrace{\frac12\sum_{i\neq j}\frac{e^2}{|\mathbf r_i-\mathbf r_j|}}_{\hat V_{ee}}\\
+&+ \underbrace{\frac12\sum_{I\neq J}\frac{Z_IZ_J\,e^2}{|\mathbf R_I-\mathbf R_J|}}_{\hat V_{NN}}
+ - \underbrace{\sum_{i,I}\frac{Z_I\,e^2}{|\mathbf r_i-\mathbf R_I|}}_{\hat V_{eN}}
+\end{align*}
+\end{block}
+\revela<2->{%
+\begin{alertblock}{El costo: crecimiento exponencial}
+\footnotesize Para $N$ espines $\tfrac12$ (o $N$ qubits): $\;\dim\mathcal H = 2^N$.\\[2pt]
+$2^{300}\approx2\times10^{90}$: más que los $\sim10^{80}$ átomos del universo.
+\end{alertblock}}
+\column{0.46\textwidth}
+\centering
+\revela<3->{%
+\includegraphics[width=\linewidth, height=5.4cm, keepaspectratio,
+                 trim=40 350 25 50, clip]{Fig_Condensada/more_different.jpg}\\[3pt]
+{\scriptsize P.\,W.\ Anderson, ``More is different'', \textit{Science} \textbf{177}, 393 (1972).\par}
+\vspace{4pt}
+{\footnotesize\color{NavyPrimary}\itshape ``En cada nivel de complejidad aparecen propiedades enteramente nuevas.''\par}}
+\end{columns}
+\end{frame}
+
+% Signo en toda la charla: H = J sum S_i.S_j, con J < 0 ferro y J > 0 antiferro
+\begin{frame}{1.1 Muchos cuerpos: simetría rota y parámetro de orden}
+\begin{columns}[T,onlytextwidth]
+\column{0.48\textwidth}
+\begin{block}{Las leyes son simétricas; el estado, no}
+\small Imán: $\hat H = J\sum_{\langle i,j\rangle}\Sv_i\cdot\Sv_j$ ($J<0$) es invariante bajo rotaciones globales, pero bajo $T_c$ los espines \textbf{eligen una dirección}.
+\end{block}
+\vspace{4pt}
+\revela<3->{%
+\begin{block}{Parámetro de orden}
+\small Mide cuánta simetría se rompió:
+\[
+\mathbf M=\frac1N\sum_i\langle\Sv_i\rangle ,
+\quad
+\begin{cases}
+\mathbf M = 0 & \text{simétrica}\\
+\mathbf M \neq 0 & \text{ordenada}
+\end{cases}
+\]
+\end{block}}
+\column{0.48\textwidth}
+\centering
+\revela<2->{%
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}
+  % T > Tc
+  \begin{scope}
+    \draw[-{Latex[length=1.5mm]}, MutedGray] (-1.25,0) -- (1.25,0) node[right, font=\scriptsize, text=Charcoal] {$m$};
+    \draw[-{Latex[length=1.5mm]}, MutedGray] (0,-0.5) -- (0,1.6) node[above, font=\scriptsize, text=Charcoal] {$F(m)$};
+    \draw[very thick, SlateAccent, domain=-1.1:1.1, smooth, samples=50, variable=\x] plot (\x, {0.6*\x*\x + 0.4*\x*\x*\x*\x});
+    \fill[NavyPrimary] (0,0.09) circle (2.6pt);
+    \node[font=\scriptsize\bfseries] at (0,-0.8) {$T>T_c$: $m=0$};
+  \end{scope}
+  % T < Tc
+  \begin{scope}[xshift=3.75cm]
+    \draw[-{Latex[length=1.5mm]}, MutedGray] (-1.9,0) -- (1.9,0) node[right, font=\scriptsize, text=Charcoal] {$m$};
+    \draw[-{Latex[length=1.5mm]}, MutedGray] (0,-0.5) -- (0,1.6) node[above, font=\scriptsize, text=Charcoal] {$F(m)$};
+    \draw[very thick, TealAccent, domain=-1.75:1.75, smooth, samples=60, variable=\x] plot (\x, {-0.8*\x*\x + 0.4*\x*\x*\x*\x});
+    \fill[NavyPrimary] (1,-0.31) circle (2.6pt);
+    \draw[NavyPrimary, dashed] (-1,-0.31) circle (2.6pt);
+    \node[font=\scriptsize\bfseries] at (0,-0.8) {$T<T_c$: $\pm m_0$};
+  \end{scope}
+\end{tikzpicture}}\\[3pt]
+{\scriptsize\itshape Landau: $F(m)=a\,(T-T_c)\,m^2+b\,m^4$ es simétrica en $m\to-m$, pero el estado cae en \textbf{un} mínimo.\par}}
+\vspace{6pt}
+\revela<4->{%
+\begin{exampleblock}{Paradigma de Landau}
+\footnotesize Fase $=$ \textbf{simetría rota} $+$ \textbf{parámetro de orden}. \alert{¿Siempre? No.}
+\end{exampleblock}}
+\end{columns}
+\end{frame}
+
+\begin{frame}{1.2 Fases de la materia: átomos y electrones}
+\begin{columns}[T,onlytextwidth]
+\column{0.48\textwidth}
+\begin{block}{¿Cómo se disponen los átomos?}
+\centering
+\begin{tikzpicture}[scale=0.62, atom/.style={fill=SlateAccent}]
+  % Gas
+  \draw[MutedGray, rounded corners=2pt] (0,0) rectangle (2.2,2.2);
+  \foreach \x/\y/\a in {0.35/1.8/20,1.5/1.85/200,0.9/1.1/120,1.85/0.65/250,0.4/0.4/60,1.3/0.35/330} {
+    \fill[atom] (\x,\y) circle (0.12);
+    \draw[-{Latex[length=1.2mm]}, MutedGray] (\x,\y) -- ++(\a:0.35);}
+  \node[font=\scriptsize\bfseries] at (1.1,-0.4) {Gas};
+  % Líquido
+  \begin{scope}[xshift=2.6cm]
+  \draw[MutedGray, rounded corners=2pt] (0,0) rectangle (2.2,2.2);
+  \foreach \x/\y in {0.25/0.25,0.62/0.3,1.0/0.22,1.42/0.35,1.88/0.24,0.4/0.66,0.84/0.7,1.25/0.76,1.7/0.66,0.2/1.06,0.6/1.1,1.05/1.15,1.5/1.1,1.95/1.05,0.36/1.5,0.8/1.56,1.25/1.5,1.7/1.48}
+    \fill[atom] (\x,\y) circle (0.12);
+  \node[font=\scriptsize\bfseries] at (1.1,-0.4) {Líquido};
+  \end{scope}
+  % Sólido
+  \begin{scope}[xshift=5.2cm]
+  \draw[MutedGray, rounded corners=2pt] (0,0) rectangle (2.2,2.2);
+  \foreach \x in {0,...,4} \foreach \y in {0,...,4}
+    \fill[atom] ({0.2+0.45*\x},{0.2+0.45*\y}) circle (0.12);
+  \node[font=\scriptsize\bfseries] at (1.1,-0.4) {Cristal};
+  \end{scope}
+\end{tikzpicture}\par\vspace{4pt}
+\raggedright\footnotesize El cristal \textbf{rompe la simetría de traslación}:
+\[
+\rho_{\mathbf G}=\Big\langle\frac1N\sum_j e^{-i\mathbf G\cdot\mathbf r_j}\Big\rangle\neq0
+\]
+\end{block}
+\column{0.48\textwidth}
+\revela<2->{%
+\begin{alertblock}{¿Cómo se mueven los electrones?}
+\footnotesize Bandas: \textbf{metal}. Con repulsión $U$ grande, \textbf{nadie se mueve}: aislante de Mott.\par
+\centering
+\begin{tikzpicture}[scale=0.72]
+  \foreach \x in {0,1,2,3,4} {\draw[MutedGray] (\x-0.3,0) -- (\x+0.3,0); \fill[MutedGray!40] (\x,0) circle (2pt);}
+  \foreach \x in {0,2,4} \spinup{(\x,0.35)}{TealAccent}
+  \foreach \x in {1,3} \spindn{(\x,0.35)}{FigRed}
+  \draw[-{Latex[length=1.6mm]}, Charcoal, dashed] (2,0.95) to[bend left=50] node[above, font=\scriptsize] {$t$} (3,0.95);
+  \node[font=\scriptsize, text=FigRed, anchor=west] at (3.25,1.0) {$+U$};
+\end{tikzpicture}\par
+\raggedright La carga se congela; \textbf{solo queda el espín}:
+\[
+\hat H_{\text{Hubbard}}\;\xrightarrow{\,U\gg t\,}\;J\sum_{\langle ij\rangle}\Sv_i\cdot\Sv_j,\qquad J=\frac{4t^2}{U}
+\]
+\end{alertblock}}
+\end{columns}
+\end{frame}
+
+\begin{frame}{1.2 Fases de la materia: espines y el modelo de Heisenberg}
+\centering
+{\small $\displaystyle \hat H = J\sum_{\langle i,j\rangle}\Sv_i\cdot\Sv_j$
+\quad---\quad el signo de $J$ y la \textbf{geometría de la red} deciden la fase}\par\vspace{8pt}
+\begin{tikzpicture}[x=0.9cm, y=0.9cm]
+  % Ferromagneto
+  \begin{scope}[xshift=0.4cm]
+  \node[font=\footnotesize\bfseries, text=NavyPrimary] at (1.05,2.6) {Ferromagneto};
+  \foreach \x in {0,0.7,1.4,2.1} \foreach \y in {0.6,1.6} {
+     \fill[MutedGray!40] (\x,\y) circle (2pt); \spinup{(\x,\y)}{SlateAccent}}
+  \end{scope}
+  % Antiferromagneto
+  \begin{scope}[xshift=4.3cm, revela=<2->]
+  \node[font=\footnotesize\bfseries, text=NavyPrimary] at (1.05,2.6) {Antiferromagneto};
+  \foreach \y in {0.6,1.6} \draw[MutedGray!40] (0,\y) -- (2.1,\y);
+  \foreach \x in {0,0.7,1.4,2.1} \draw[MutedGray!40] (\x,0.6) -- (\x,1.6);
+  \foreach \i in {0,1,2,3} \foreach \j in {0,1} {
+     \pgfmathtruncatemacro{\pp}{mod(\i+\j,2)}
+     \ifnum\pp=0 \spinup{({0.7*\i},{0.6+\j})}{TealAccent}\else\spindn{({0.7*\i},{0.6+\j})}{FigRed}\fi}
+  \end{scope}
+  % Líquido de espín: los singletes (teal) van sobre enlaces de \kagomestar
+  \begin{scope}[xshift=9.6cm, yshift=1.05cm, scale=0.45, revela=<3->,
+                kbond/.style={draw=SlateAccent!60, line width=1.2pt}, ksite/.style={fill=NavyPrimary}]
+  \node[font=\footnotesize\bfseries, text=FigRed] at (0,3.45) {Líquido de espín};
+  \setlength{\ksiteradius}{2.2pt}\kagomestar
+  \foreach \xa/\ya/\xb/\yb in {-1.606/0.649/-0.616/0.788,-1.365/-1.066/-0.990/-0.139,-0.375/-0.927/0.241/-1.715,
+                               0.375/0.927/-0.241/1.715,0.616/-0.788/1.606/-0.649,0.990/0.139/1.365/1.066}
+    \draw[TealAccent, line width=2.6pt, line cap=round] (\xa,\ya) -- (\xb,\yb);
+  \end{scope}
+\end{tikzpicture}\\[2pt]
+\footnotesize
+\begin{tabular}{*{3}{>{\centering\arraybackslash}p{0.30\textwidth}}}
+$J<0$ & \revela<2->{$J>0$, red cuadrada} & \revela<3->{$J>0$, red \textbf{kagome} (frustrada)} \\[2pt]
+$\mathbf M=\tfrac1N\sum_i\langle\Sv_i\rangle\neq0$ &
+\revela<2->{$\mathbf m_s=\tfrac1N\sum_i(-1)^i\langle\Sv_i\rangle\neq0$} &
+\revela<3->{\alert{sin parámetro de orden}: singletes que resuenan}
+\end{tabular}\par
+\vfill
+\begin{columns}[T,onlytextwidth]
+\column{0.49\textwidth}
+\revela<3->{%
+\begin{alertblock}{Más allá de Landau}
+\footnotesize Sin orden ni a $T=0$: la fase vive en el \textbf{entrelazamiento}.
+\end{alertblock}}
+\column{0.49\textwidth}
+\revela<4->{%
+\begin{exampleblock}{Mi trabajo en el QIntern 2026}
+\footnotesize VQE en Qiskit para el estado fundamental del antiferromagneto en \textbf{kagome}, preservando SU(2).
+\end{exampleblock}}
+\end{columns}
+\end{frame}
+
+% ========== 2. Sistemas frustrados ==========
+\section{Sistemas frustrados}
+\sectiondivider{Sistemas\\frustrados}
+
+\begin{frame}{2. Frustración: no se pueden satisfacer todos los enlaces}
+\begin{columns}[T,onlytextwidth]
+\column{0.40\textwidth}
+\centering
+\begin{tikzpicture}[scale=1.25]
+  \coordinate (A) at (0,0); \coordinate (B) at (2,0); \coordinate (C) at (1,1.732);
+  \draw[MutedGray, line width=1.5pt] (A)--(B);
+  \draw[FigRed!70, line width=1.5pt, dashed] (B)--(C)--(A);
+  \foreach \p in {A,B,C} \fill[MutedGray!60] (\p) circle (3pt);
+  \spinup{(A)}{TealAccent}
+  \spindn{(B)}{FigRed}
+  \node[font=\Huge\bfseries, text=NavyPrimary] at (1,2.15) {?};
+  \node[font=\scriptsize, text=SuccessGreen] at (1,-0.3) {$\up\dn$ satisfecho};
+\end{tikzpicture}\\[4pt]
+{\scriptsize\itshape Triángulo antiferromagnético: el tercer espín no puede ser antiparalelo a ambos vecinos; uno de los dos enlaces queda frustrado.}
+\column{0.56\textwidth}
+\revela<2->{%
+\begin{block}{Un triángulo cuántico}
+\small $\hat H_\triangle = J\sum_{\triangle}\Sv_i\cdot\Sv_j=\tfrac J2\big(\Sv_\triangle^2-\tfrac94\big)$: el mínimo exige $S_\triangle=\tfrac12$,
+\[
+E_\triangle^{\min} = -\tfrac34 J ,
+\]
+\textbf{cuatro veces degenerado}: un dímero en cualquier par de sitios ya lo alcanza.
+\end{block}}
+\revela<3->{%
+\begin{alertblock}{Consecuencia}
+\small \textbf{Muchísimos estados con la misma energía}: ninguna configuración ordenada gana.
+\end{alertblock}}
+\end{columns}
+\end{frame}
+
+\begin{frame}{2. Frustración: la red kagome}
+\begin{columns}[T,onlytextwidth]
+\column{0.42\textwidth}
+\centering
+\begin{tikzpicture}[scale=0.82, kbond/.style={draw=SlateAccent!70, line width=2pt, line cap=round},
+                    ksite/.style={fill=NavyPrimary}]
+  \setlength{\ksiteradius}{3pt}\kagomepatch
+\end{tikzpicture}\\[2pt]
+{\scriptsize\itshape Triángulos que comparten vértices (coordinación $z=4$). Del japonés \emph{kago-me}: ``ojos de canasta''.}
+\column{0.54\textwidth}
+\small
+\textbf{KAFH}: Kagome Antiferromagnetic Heisenberg model
+\[
+\hat H = J\sum_{\langle i,j\rangle} \Sv_i\cdot\Sv_j ,\qquad J>0 .
+\]
+\begin{itemize}
+  \item Clásico: degeneración \textbf{extensiva}.
+  \item Cuántico: estado base \alert{aún en debate}.
+  \item DMRG: $E_0/N \approx -0.44\,J$ (con $\Sv\cdot\Sv$; en la convención $\times4$, $\approx-1.76$).
+\end{itemize}
+\revela<2->{%
+\begin{alertblock}{¿Por qué es difícil?}
+\footnotesize $\dim\mathcal H = 2^N$ (exacta hasta $N\sim 48$) y \emph{problema del signo} en Monte Carlo cuántico.
+\end{alertblock}}
+\end{columns}
+\end{frame}
+
+% Datos F1: partición y dímeros definidos en 2_Task/kagome_dc.py
+\begin{frame}{2. Frustración: del espín al qubit}
+\begin{columns}[T,onlytextwidth]
+\column{0.50\textwidth}
+\begin{block}{Mapeo natural}
+\small Un espín-$\tfrac12$ \emph{es} un qubit: $\ket{\up}\equiv\ket0$, $\ket{\dn}\equiv\ket1$. Cada enlace se escribe en operadores de Pauli:
+\[
+\Sv_i\cdot\Sv_j = \tfrac14\big(X_iX_j + Y_iY_j + Z_iZ_j\big).
+\]
+\end{block}
+\begin{block}{Convención del proyecto ($\times 4$, $J=1$)}
+\small
+\[
+\hat H = \sum_{\langle i,j\rangle}\big(X_iX_j+Y_iY_j+Z_iZ_j\big),
+\]
+singlete $=-3$, triplete $=+1$; $J=1$ en todos los enlaces.
+\end{block}
+\column{0.46\textwidth}
+\centering
+\includegraphics[width=\linewidth,height=5.6cm,keepaspectratio]{figs/qintern/F1_particion.pdf}\\
+{\scriptsize\itshape 19 sitios, 30 enlaces $\to$ 90 términos de Pauli. Exacto: $E_0=-29.146$ (doblete).}
+\end{columns}
+\end{frame}
+
+% Datos F2: diagonalización exacta por sectores de magnetización (no usa corridas guardadas)
+\begin{frame}{2. El cúmulo de 19 sitios: ferro frente a antiferro}
+\begin{columns}[T,onlytextwidth]
+\column{0.49\textwidth}
+\centering
+\includegraphics[width=\linewidth,height=5.4cm,keepaspectratio]{figs/qintern/F2a_energia_fundamental.pdf}
+\column{0.49\textwidth}
+\centering
+\revela<2->{\includegraphics[width=\linewidth,height=5.4cm,keepaspectratio]{figs/qintern/F2b_magnetizacion.pdf}}
+\end{columns}
+\vfill
+\revela<3->{%
+\begin{block}{Diagonalización exacta de $\hat H(J,h)=J\sum_{\langle i,j\rangle}\bm\sigma_i\cdot\bm\sigma_j-h\sum_n\sigma^z_n$}
+\footnotesize $J<0$: espines alineados ($M_z=1$). $J>0$ (punto verde): $N$ impar deja un doblete, $M_z=1/19$; el campo magnetiza en \textbf{escalones}.
+\end{block}}
+\end{frame}
+% ========== 3. VQE con compuertas de Heisenberg ==========
+\section{VQE con compuertas de Heisenberg}
+\sectiondivider{VQE con\\compuertas de\\Heisenberg}
+
+\begin{frame}{3. Computación cuántica: el Variational Quantum Eigensolver}
+\begin{columns}[T,onlytextwidth]
+\column{0.50\textwidth}
+\begin{block}{Principio variacional}
+\[
+E(\bm\theta) = \bra{\psi(\bm\theta)}\hat H\ket{\psi(\bm\theta)} \;\ge\; E_0 \qquad\forall\,\bm\theta
+\]
+\end{block}
+\small
+\begin{itemize}
+  \item La QPU prepara $\ket{\psi(\bm\theta)}=U(\bm\theta)\ket{\psi_0}$ y mide $\langle\hat H\rangle$.
+  \item Un optimizador clásico actualiza $\bm\theta$.
+  \item Error: $\varepsilon = (E-E_0)/|E_0|$.
+\end{itemize}
+\revela<2->{%
+\begin{alertblock}{La pregunta de todo VQE}
+\footnotesize ¿Qué \textbf{ansatz} $U(\bm\theta)$? Expresivo, poco profundo, entrenable y \textbf{fiel a la física}.
+\end{alertblock}}
+\column{0.46\textwidth}
+\centering
+\begin{tikzpicture}[node distance=1.1cm,
+   box/.style={draw, rounded corners, align=center, text width=3.6cm, inner sep=5pt, font=\footnotesize},
+   arrow/.style={-{Latex[length=2.5mm]}, thick}]
+  \node[box, fill=NavyPrimary!10, draw=NavyPrimary] (q) {\textbf{Cuántico}\\ preparar $\ket{\psi(\bm\theta)}$ y estimar $\langle\hat H\rangle$\\ {\scriptsize(Qiskit \texttt{Estimator})}};
+  \node[box, fill=TealAccent!15, draw=TealAccent, below=of q] (c) {\textbf{Clásico}\\ optimizador (L-BFGS-B,\\ COBYLA, \ldots)};
+  \draw[arrow, NavyPrimary] (q.east) to[bend left=50] node[right, font=\scriptsize] {$E(\bm\theta)$} (c.east);
+  \draw[arrow, TealAccent] (c.west) to[bend left=50] node[left, font=\scriptsize] {$\bm\theta_{k+1}$} (q.west);
+\end{tikzpicture}
+\end{columns}
+\end{frame}
+
+% Primera página del artículo (doi:10.1145/3815786, CC BY 4.0); trim recorta los márgenes
+\begin{frame}{3. VQE: el punto de partida (artículo de referencia)}
+\begin{columns}[T,onlytextwidth]
+\column{0.53\textwidth}
+\begin{block}{Ansatz \emph{hardware-efficient} + Hamiltoniano calibrado}
+\footnotesize \texttt{RealAmplitudes} ($R_y$ + CNOT) y \textbf{calibración}: $J'=1.5$ en el triángulo defectuoso $(1,2,11)$.
+\end{block}
+\revela<2->{%
+\begin{alertblock}{El costo oculto}
+\footnotesize Rompe SU(2): $\langle S^2\rangle = 2.18$ (no $0.75$), error 14.4\,\%. Y el $H$ calibrado queda \textbf{1.46 bajo} $E_0$: ya no es cota variacional.
+\end{alertblock}}
+\revela<3->{%
+\begin{exampleblock}{La pregunta de este proyecto}
+\footnotesize ¿Llegar a $E_0$ \textbf{sin calibrar} con un ansatz que \textbf{preserve SU(2)} por construcción?
+\end{exampleblock}}
+\column{0.44\textwidth}
+\centering
+\includegraphics[width=\linewidth, height=7.6cm, keepaspectratio,
+                 trim=45 361 45 55, clip]{figs/Ahsan.jpg}
+\revela<3->{%
+\begin{block}{Cinco tareas (QIntern 2026)}
+\scriptsize (1) capas de Heisenberg, (2) divide y vencerás, (3) interfaz, (4) triángulos \emph{dummy}, (5) traza--proyección.
+\end{block}}
+\end{columns}
+\end{frame}
+
+\begin{frame}{3. VQE: la compuerta de Heisenberg (eSWAP)}
+\begin{columns}[T,onlytextwidth]
+\column{0.42\textwidth}
+\begin{block}{Definición (\emph{exponential SWAP})}
+\[
+\UH(\theta) = e^{-i\frac{\theta}{4}(XX+YY+ZZ)}
+\]
+Como $XX+YY+ZZ = 2\,\mathrm{SWAP}-\mathbb 1$:
+\[
+\UH(\theta) = e^{i\theta/4}\,e^{-i\frac{\theta}{2}\mathrm{SWAP}}.
+\]
+\end{block}
+\revela<2->{%
+\begin{exampleblock}{Simetría por construcción}
+\small Generador invariante bajo rotaciones:
+\[
+\big[\UH(\theta),\,\Stot\big]=0 \;\Rightarrow\; \big[U(\bm\theta),\,\Stot^2\big]=0 .
+\]
+\textbf{Todo} el circuito queda en el sector de espín de $\ket{\psi_0}$.
+\end{exampleblock}}
+\column{0.55\textwidth}
+\centering
+\revela<3->{%
+\resizebox{\linewidth}{!}{%
+% ampersand replacement: necesario porque el circuito va dentro de \revela.
+% \wire[d][5]{q} une q0 con q5 y cierra el anillo
+\begin{quantikz}[row sep={0.62cm,between origins}, column sep=0.16cm, ampersand replacement=\&,
+                 font=\footnotesize, thin lines]
+\lstick{$q_0$} \& \gate{H}\gategroup[wires=6,steps=3,style={dotted, rounded corners, inner xsep=2pt, inner ysep=1pt},
+                   label style={label position=above, anchor=south, yshift=-0.05cm}]{$\ket{\psi_0}$}
+  \& \ctrl{1} \& \gate{Z} \&
+  \& \gate[2]{\UH(\theta_0)}\gategroup[wires=6,steps=6,style={dashed, rounded corners, inner xsep=3pt, inner ysep=1pt},
+                   label style={label position=below, anchor=north, yshift=-0.1cm}]{$U(\bm\theta)$}%
+    \gategroup[wires=6,steps=6,style={draw=none, inner xsep=3pt, inner ysep=1pt},
+                   label style={label position=above, anchor=south, yshift=-0.05cm}]{$\times L$ capas}
+  \& \& \& \& \& \gate{\UH(\theta_5)}\wire[d][5]{q} \& \\
+\lstick{$q_1$} \& \gate{X} \& \targ{} \& \& \& \& \gate[2]{\UH(\theta_1)} \& \& \& \& \& \\
+\lstick{$q_2$} \& \gate{H} \& \ctrl{1} \& \gate{Z} \& \& \& \& \gate[2]{\UH(\theta_2)} \& \& \& \& \\
+\lstick{$q_3$} \& \gate{X} \& \targ{} \& \& \& \& \& \& \gate[2]{\UH(\theta_3)} \& \& \& \\
+\lstick{$q_4$} \& \gate{H} \& \ctrl{1} \& \gate{Z} \& \& \& \& \& \& \gate[2]{\UH(\theta_4)} \& \& \\
+\lstick{$q_5$} \& \gate{X} \& \targ{} \& \& \& \& \& \& \& \& \gate{\UH(\theta_5)} \&
+\end{quantikz}}\\[4pt]
+{\scriptsize\itshape HVA (\emph{Hamiltonian Variational Ansatz}), 6 qubits: preparación de singletes y una capa de $\UH(\theta_k)$ sobre los enlaces del anillo; la capa se repite $L$ veces.}\\[6pt]
+\scriptsize Singlete: $\ket{01}\xrightarrow{H\otimes\mathbb 1}\tfrac{\ket{01}+\ket{11}}{\sqrt2}\xrightarrow{\mathrm{CNOT}}\tfrac{\ket{01}+\ket{10}}{\sqrt2}\xrightarrow{Z\otimes\mathbb 1}\tfrac{\ket{01}-\ket{10}}{\sqrt2}$}
+\end{columns}
+\end{frame}
+
+% Código resumido de 1_Task/kagome_hva.py
+\begin{frame}[fragile]{3. VQE en Qiskit: del Hamiltoniano al circuito}
+\begin{columns}[T,onlytextwidth]
+\column{0.49\textwidth}
+\begin{block}{1. Hamiltoniano (\texttt{SparsePauliOp})}
+\begin{lstlisting}[style=qiskit]
+def heisenberg_hamiltonian(n, edges):
+    terms = []
+    for i, j in edges:
+        for P in "XYZ":
+            lab = ["I"] * n
+            lab[n-1-i] = lab[n-1-j] = P
+            terms.append(("".join(lab), 1.0))
+    return SparsePauliOp.from_list(terms).simplify()
+\end{lstlisting}
+\end{block}
+\begin{block}{2. Compuerta de Heisenberg}
+\begin{lstlisting}[style=qiskit]
+def heisenberg_gate(theta):
+    op = SparsePauliOp.from_list(
+        [("XX", 1.0), ("YY", 1.0), ("ZZ", 1.0)])
+    # exp(-i θ (XX+YY+ZZ)/4)
+    return PauliEvolutionGate(op, time=theta / 4)
+\end{lstlisting}
+\end{block}
+\column{0.49\textwidth}
+\begin{block}{3. Ansatz HVA}
+\begin{lstlisting}[style=qiskit]
+qc = QuantumCircuit(n)
+for a, b in dimers:                # singletes
+    qc.h(a); qc.x(b); qc.cx(a, b); qc.z(a)
+P = ParameterVector("θ", reps * len(edges))
+k = 0
+for _ in range(reps):
+    for i, j in edges:             # una U_H por enlace
+        qc.append(heisenberg_gate(P[k]), [i, j])
+        k += 1
+\end{lstlisting}
+\end{block}
+\begin{block}{4. Energía}
+\begin{lstlisting}[style=qiskit]
+H = heisenberg_hamiltonian(19, edges_19)
+psi = Statevector(qc.assign_parameters(x))
+E = psi.expectation_value(H).real
+\end{lstlisting}
+\end{block}
+\end{columns}
+\vfill
+{\centering\scriptsize\itshape Código de \texttt{1\_Task/kagome\_hva.py}. Para optimizar usamos un motor propio de \emph{statevector} con gradiente adjunto, validado contra \texttt{qiskit.quantum\_info.Statevector}.\par}
+\end{frame}
+
+% Datos F3: 1_Task/results/res*.npz; RealAmplitudes, de la salida del notebook de la Tarea 1
+\begin{frame}{3. VQE: resultados de la prueba de concepto (Tarea 1)}
+\centering
+\includegraphics[width=0.72\textwidth,height=4.6cm,keepaspectratio]{figs/qintern/F3_prueba_concepto.pdf}
+\vfill
+\begin{columns}[T,onlytextwidth]
+\column{0.48\textwidth}
+\revela<2->{%
+\begin{exampleblock}{Sin calibración, con SU(2) exacta}
+\footnotesize 19 sitios: \textbf{0.52\,\%} (vs.\ 14.4\,\%), con $\langle S^2\rangle = 0.75$ exacto. 12 sitios: 0.01\,\%.
+\end{exampleblock}}
+\column{0.48\textwidth}
+\revela<3->{%
+\begin{block}{Lo que hizo la diferencia}
+\footnotesize Gradiente \textbf{adjunto} (COBYLA se estanca en $\sim$4\,\%) y receta híbrida: HVA simétrico $\to$ por enlace.
+\end{block}}
+\end{columns}
+\vfill
+{\centering\scriptsize\itshape Todos los resultados de la charla son de simulación exacta (\emph{statevector}), sin ruido. Siguiente paso: hardware real.\par}
+\end{frame}
+
+% ========== 4. Divide y vencerás ==========
+\section{Divide y vencerás}
+\sectiondivider{Divide y\\vencerás}
+
+\begin{frame}{4. Divide y vencerás: dividir la red, unir con compuertas}
+\begin{columns}[T,onlytextwidth]
+\column{0.46\textwidth}
+\centering
+\includegraphics[width=\linewidth,height=5.6cm,keepaspectratio]{figs/qintern/F1_particion.pdf}\\
+{\scriptsize\itshape Subregión 2: cubrimiento perfecto de dímeros (su estado base exacto).}
+\column{0.50\textwidth}
+\small
+\begin{enumerate}
+  \item \textbf{VQE local} en cada subregión; se congelan los subcircuitos.
+  \item \textbf{VQE global} solo sobre compuertas de unión $\UH(\theta)$ en la interfaz.
+\end{enumerate}
+\revela<2->{%
+\footnotesize\textbf{Ingeniería:} $\hat H\ket\psi$ enlace por enlace, sin construir la matriz de $2^{19}$.}
+\end{columns}
+\end{frame}
+
+% Datos F4b: espectros exactos calculados con 4_Task/kagome_delta.py
+% Datos F6a: 2_Task/results/dnc19_fig6a.npz y 3_Task/results/er19_trace_D2.npz
+\begin{frame}{4. Divide y vencerás: el piso $E_1+E_2$}
+\begin{columns}[T,onlytextwidth]
+\column{0.49\textwidth}
+\centering
+\includegraphics[width=\linewidth,height=5.7cm,keepaspectratio]{figs/qintern/F4b_brechas.pdf}
+\column{0.49\textwidth}
+\centering
+\revela<2->{\includegraphics[width=\linewidth,height=5.7cm,keepaspectratio]{figs/qintern/F6a_traza.pdf}}
+\end{columns}
+\vfill
+\begin{block}{Fragmentos rígidos, unión que cruza el piso}
+\footnotesize Fragmentos \textbf{más rígidos} que el cúmulo ($0.45$ y $1.27$ vs.\ $0.14$): el producto se queda en $E_1+E_2=-28$.
+\revela<2->{La unión de 24 parámetros \textbf{cruza ese piso}.}
+\end{block}
+\end{frame}
+
+% Datos F6b: todas las corridas de 19 sitios en 1_Task, 2_Task y 3_Task (results/*.npz)
+\begin{frame}{4. Divide y vencerás: la capacidad va en la interfaz (Tareas 2--3)}
+\begin{columns}[T,onlytextwidth]
+\column{0.52\textwidth}
+\centering
+\includegraphics[width=\linewidth,height=6.8cm,keepaspectratio]{figs/qintern/F6b_error_parametros.pdf}
+\column{0.44\textwidth}
+\scriptsize
+\centering
+\begin{tabular}{lcc}
+\toprule
+\textbf{Estrategia} & \textbf{Parám.} & \textbf{Error} \\
+\midrule
+Concatenación congelada & 0 & 3.93\% \\
+Uniones solo en el corte & 24 & 1.64\% \\
+Uniones anchas & 84 & \textbf{0.94\%} \\
+\midrule
+HVA monolítico & 120 & 0.80\% \\
+HVA híbrido & 180 & 0.52\% \\
+\bottomrule
+\end{tabular}\\[2pt]
+{\tiny\itshape Uniones anchas: mejor DnC, con las regiones congeladas.\par}
+\vspace{6pt}
+\revela<2->{%
+\begin{exampleblock}{Ancho le gana a profundidad}
+\footnotesize Vestir los fragmentos \textbf{no} rompe el piso; invertir en la \textbf{interfaz} sí.
+\end{exampleblock}}
+% Decir de palabra (26 sitios): dos dobletes se unen en un singlete y las uniones anchas
+% ganan 28 veces más energía que las de corte, con <S^2> = 0 (3_Task, sec. 6)
+\end{columns}
+\end{frame}
+
+% Datos F8c: 3_Task/results/er19_wide*_ext.npz. Datos F8d: 2_Task/results/ed19.npz
+\begin{frame}{4. Divide y vencerás: ¿qué le falta al estado?}
+\begin{columns}[T,onlytextwidth]
+\column{0.49\textwidth}
+\centering
+\includegraphics[scale=0.45]{figs/qintern/F8c_dnc_anchas.pdf}
+\column{0.49\textwidth}
+\centering
+\revela<2->{\includegraphics[scale=0.45]{figs/qintern/F8d_exacto.pdf}}
+\end{columns}
+\vfill
+\revela<3->{%
+\begin{alertblock}{Energía casi correcta, estado distinto}
+\footnotesize DnC: \textbf{singletes casi perfectos} ($I\approx2$ bits). Exacto: información \textbf{repartida} ($I\le0.70$). 0.94\,\% en energía, pero $F=0.30$: falta \textbf{resonancia}.
+\end{alertblock}}
+\end{frame}
+
+% ========== 5. Conclusiones ==========
+\section{Conclusiones}
+\sectiondivider{Conclusiones}
+
+\begin{frame}{5. Conclusiones}
+\begin{enumerate}
+  \item<1-> \textbf{La simetría importa más que calibrar.} Con compuertas de Heisenberg y $H$ sin calibrar, el error en 19 sitios baja de 14.4\,\% a \textbf{0.52\,\%}, con $\langle S^2\rangle$ exacto.
+  \vspace{6pt}
+  \item<2-> \textbf{En divide y vencerás, el error vive en la interfaz.} Uniones anchas llegan a \textbf{0.94\,\%} con las regiones congeladas.
+  \vspace{6pt}
+  \item<3-> \textbf{Lo que falta es resonancia.} Los estados VQE guardan singletes casi perfectos; el estado exacto reparte el entrelazamiento por todo el cúmulo.
+\end{enumerate}
+\vfill
+\revela<4->{%
+\begin{block}{Código abierto}
+\small Todo (Qiskit $\ge 2.0$, cuadernos, resultados y figuras): \texttt{github.com/Julianaros/Kagome-DnC-VQE}
+\end{block}}
+\end{frame}
+
+% ========== Cierre ==========
+{
+\setbeamertemplate{footline}{}
+\begin{frame}[plain]
+\begin{tikzpicture}[remember picture, overlay]
+  \fill[white] (current page.south west) rectangle (current page.north east);
+  \fill[TealAccent] (current page.north west) rectangle ([yshift=-0.34cm]current page.north east);
+  \fill[NavyPrimary] (current page.north west) rectangle ([yshift=-0.28cm]current page.north east);
+  \begin{scope}
+    \clip (current page.south west) rectangle (current page.north east);
+    \begin{scope}[shift={($(current page.center)+(5.6cm,0.15cm)$)}, scale=1.48]
+      \setlength{\ksiteradius}{5.2pt}\kagomepatch
+    \end{scope}
+  \end{scope}
+  \node[anchor=west, align=left] at ([xshift=1.4cm]current page.west) {%
+    {\color{NavyPrimary}\fontsize{34}{38}\selectfont\bfseries ¡Gracias!}\\[8pt]
+    {\color{TealAccent}\Large ¿Preguntas?}\\[22pt]
+    {\color{Charcoal}\small Julián Armando Aros González}\\[2pt]
+    {\color{MutedGray}\footnotesize QIntern 2026 $\cdot$ QWorld $\cdot$ Mentor: Dr.\ Muhammad Ahsan}\\[2pt]
+    {\color{MutedGray}\footnotesize\texttt{github.com/Julianaros/Kagome-DnC-VQE}}\\[8pt]
+    {\color{NavyPrimary}\qrcode[height=2.3cm]{https://github.com/Julianaros/Kagome-DnC-VQE}}
+  };
+\end{tikzpicture}
+\end{frame}
+}
+
+% ========== Respaldo (para preguntas, no se presenta) ==========
+\appendix
+
+\begin{frame}{Respaldo: P.\,W.\ Anderson y las propiedades emergentes}
+\begin{columns}[T,onlytextwidth]
+\column{0.34\textwidth}
+\centering
+\imgslot{Fig_Condensada/Philip.jpg}{0.92\linewidth}{4.9cm}{Foto de P.\,W.\ Anderson}\\[4pt]
+{\scriptsize\textbf{Philip W.\ Anderson} (1923--2020)\\ Nobel de Física 1977}
+\column{0.62\textwidth}
+\begin{alertblock}{La idea central}
+\footnotesize ``En cada nivel de complejidad aparecen propiedades enteramente nuevas'' (trad.\ libre): el todo no es la extrapolación de unas pocas partículas.
+\end{alertblock}
+\vspace{4pt}
+{\centering
+\begin{tikzpicture}[scale=0.75]
+  % Un espín
+  \fill[MutedGray!40] (0,1.2) circle (2pt);
+  \spinup{(0,1.2)}{SlateAccent}
+  \node[font=\scriptsize, align=center] at (-0.1,0.0) {1 espín:\\no es un imán};
+  % Límite N -> infinito
+  \draw[-{Latex[length=2.5mm]}, thick, TealAccent] (0.7,1.2) -- (1.9,1.2)
+     node[midway, above, font=\scriptsize, text=Charcoal] {$N\to\infty$};
+  % Muchos espines alineados
+  \foreach \x in {2.5,3.2,3.9,4.6} \foreach \y in {0.6,1.2,1.8} {
+     \fill[MutedGray!40] (\x,\y) circle (2pt);
+     \spinup{(\x,\y)}{SlateAccent}}
+  \node[font=\scriptsize, align=center] at (3.55,-0.3) {$10^{23}$ espines:\\magnetización espontánea};
+\end{tikzpicture}\par}
+\vspace{4pt}
+\begin{exampleblock}{Propiedades emergentes}
+\footnotesize Rigidez de un sólido, ferromagnetismo, superconductividad: ninguna existe para una partícula aislada; son \textbf{efectos colectivos} de la interacción.
+\end{exampleblock}
+\end{columns}
+\end{frame}
+
+% Datos F4a: espectros exactos; el calibrado usa J' = 1.5 en los enlaces (1,2), (1,11) y (2,11)
+\begin{frame}{Respaldo: ¿por qué no calibrar el Hamiltoniano?}
+\begin{columns}[T,onlytextwidth]
+\column{0.52\textwidth}
+\centering
+\includegraphics[width=\linewidth,height=7.2cm,keepaspectratio]{figs/qintern/F4a_espectros.pdf}
+\column{0.44\textwidth}
+\begin{block}{Tres espectros del mismo cúmulo}
+\footnotesize Exacto: $E_0=-29.146$.\\ Corte DnC: $E_1+E_2=-28$.\\ Calibrado ($J'=1.5$): $E_0=-30.61$.
+\end{block}
+\revela<2->{%
+\begin{alertblock}{El calibrado baja demasiado}
+\footnotesize Su estado base queda \textbf{1.46 por debajo} del exacto: $\langle H_{pert}\rangle$ ya no es una cota variacional de la energía física. Un error pequeño en $H_{pert}$ no garantiza un buen estado de $H$.
+\end{alertblock}}
+\revela<3->{%
+\begin{exampleblock}{Sin calibrar}
+\footnotesize HVA (180 p) y DnC (84 y 24 p) quedan \textbf{por encima} de $E_0$, como exige el principio variacional.
+\end{exampleblock}}
+\end{columns}
+\end{frame}
+
+% Datos F6c: gradiente evaluado en los óptimos de F6b que se pueden reconstruir
+\begin{frame}{Respaldo: el producto de fragmentos es estacionario}
+\begin{columns}[T,onlytextwidth]
+\column{0.54\textwidth}
+\centering
+\includegraphics[width=\linewidth,height=6.8cm,keepaspectratio]{figs/qintern/F6c_gradiente.pdf}
+\column{0.42\textwidth}
+\begin{alertblock}{Teorema de estacionariedad}
+\footnotesize Si $\ket{\psi_0}=\ket{\varphi_1}\otimes\ket{\varphi_2}$ con fragmentos de $S^2$ puro, toda unión SU(2) da gradiente nulo en $\bm\theta=0$:
+\[
+\partial_{\theta_k}E\big|_{\bm\theta=0} = i\bra{\psi_0}[A_k,\hat H]\ket{\psi_0} = 0
+\]
+(protegido por SU(2) vía Wigner--Eckart).
+\end{alertblock}
+\revela<2->{%
+\begin{exampleblock}{Medido}
+\footnotesize Las corridas que no salen de $\bm\theta=0$ terminan con $\|\nabla E\|$ entre $10^{-15}$ y $10^{-7}$ y error de 5.47\,\%. Con \textbf{arranques aleatorios} se llega a óptimos ordinarios ($10^{-5}$--$10^{-1}$).
+\end{exampleblock}}
+\end{columns}
+\end{frame}
+
+% Datos F5: 5_Task/results/trade_*.npz. En handout solo sale la primera figura
+\begin{frame}{Respaldo: triángulos \emph{dummy} (Tareas 4--5)}
+\begin{columns}[T,onlytextwidth]
+\column{0.52\textwidth}
+\centering
+\only<1| handout:1>{\includegraphics[width=\linewidth,height=6.8cm,keepaspectratio]{figs/qintern/F5a_traza_energia.pdf}}%
+\only<2-| handout:0>{\includegraphics[width=\linewidth,height=6.8cm,keepaspectratio]{figs/qintern/F5b_traza_probabilidad.pdf}}
+\column{0.44\textwidth}
+\small
+\begin{block}{Idea}
+\footnotesize Insertar triángulos auxiliares en vértices compartidos para que la red sea \textbf{exactamente resoluble} con dímeros (cadenas $\Delta$: $E_0=-3n$) y ``trazarlos al final''.
+\end{block}
+\revela<2->{%
+\begin{alertblock}{Intercambio traza--proyección}
+\footnotesize El \emph{mismo} estado exacto de 25 sitios da \textbf{16.3\%} al trazar (mezcla, $\le 1$ bit útil) o \textbf{1.0\%} al proyectar sobre singletes (puro, con probabilidad $p=0.153$).
+\end{alertblock}}
+\revela<3->{%
+\begin{exampleblock}{Subproducto}
+\footnotesize Un corte de 4 enlaces: producto con \textbf{0.682\%} y \textbf{0 parámetros}.
+\end{exampleblock}}
+\end{columns}
+\end{frame}
+
+\begin{frame}{Respaldo: identidades usadas}
+\small
+\begin{columns}[T,onlytextwidth]
+\column{0.48\textwidth}
+\textbf{Intercambio}
+\[
+\tfrac12\big(\mathbb 1 + \bm\sigma_i\cdot\bm\sigma_j\big) = \mathrm{SWAP}_{ij}
+\;\Rightarrow\;
+\bm\sigma_i\cdot\bm\sigma_j = 2\,\mathrm{SWAP}_{ij}-\mathbb 1
+\]
+\textbf{Espectro de un enlace} (convención $\times4$): $\bm\sigma_i\cdot\bm\sigma_j=-3$ en el singlete, $+1$ en el triplete.
+\column{0.48\textwidth}
+\textbf{Triángulo}
+\[
+\sum_{\langle ij\rangle\in\triangle}\bm\sigma_i\cdot\bm\sigma_j = 2\,\Sv_\triangle^2 - \tfrac92
+\;\Rightarrow\; E_\triangle^{\min}=-3
+\]
+\textbf{Sector de espín}: un número impar de sitios fuerza $S\ge\tfrac12$ (doblete, $\langle S^2\rangle=\tfrac34$); par admite $S=0$.
+\end{columns}
+\end{frame}
+
+\begin{frame}[noframenumbering]{Respaldo: transiciones y parámetros de orden}
+\begin{columns}[T,onlytextwidth]
+\column{0.54\textwidth}
+\centering\footnotesize
+\begin{tabular}{lll}
+\toprule
+\textbf{Transición} & \textbf{Simetría rota} & \textbf{$m$} \\
+\midrule
+líquido $\to$ cristal & traslación & $\rho_{\mathbf G}$ \\
+para- $\to$ ferromagneto & SU(2) $\to$ U(1) & $\langle \Sv\rangle$ \\
+normal $\to$ superconductor & fase U(1) & $\langle\psi\rangle$ \\
+\bottomrule
+\end{tabular}
+\column{0.42\textwidth}
+\centering
+\begin{tikzpicture}[xscale=1.25, yscale=1.2]
+  \draw[-{Latex[length=1.5mm]}, MutedGray] (0,0) -- (3.0,0) node[right, font=\scriptsize, text=Charcoal] {$T$};
+  \draw[-{Latex[length=1.5mm]}, MutedGray] (0,0) -- (0,1.55) node[above, font=\scriptsize, text=Charcoal] {$|m|$};
+  \draw[very thick, TealAccent, domain=0:1, samples=80, variable=\x] plot ({2*\x}, {1.25*sqrt(1-\x*\x)});
+  \draw[very thick, SlateAccent] (2,0) -- (2.9,0);
+  \draw[dashed, MutedGray] (2,0) -- (2,1.3) node[above, font=\scriptsize, text=Charcoal] {$T_c$};
+  \node[font=\scriptsize, text=TealAccent] at (0.8,0.55) {ordenada};
+  \node[font=\scriptsize, text=SlateAccent] at (2.48,0.3) {simétrica};
+\end{tikzpicture}
+\end{columns}
+\end{frame}
+
+% Datos F8a: 1_Task/results/res_hyb.npz. Datos F8b: 2_Task/results/dnc19_alt.npz
+\begin{frame}{Respaldo: información mutua de los otros estados VQE}
+\begin{columns}[T,onlytextwidth]
+\column{0.49\textwidth}
+\centering
+\includegraphics[scale=0.45]{figs/qintern/F8a_hva.pdf}
+\column{0.49\textwidth}
+\centering
+\includegraphics[scale=0.45]{figs/qintern/F8b_dnc_corte.pdf}
+\end{columns}
+\vfill
+{\centering\scriptsize\itshape Ambos conservan singletes casi perfectos ($I_{\max}=1.98$ y $2.00$ bits), igual que el DnC de uniones anchas; fidelidades $F=0.41$ y $0.23$.\par}
+\end{frame}
+
+\begin{frame}{Respaldo: intercambio traza--proyección (Tarea 5)}
+\begin{columns}[T,onlytextwidth]
+\column{0.49\textwidth}
+\centering
+\includegraphics[width=\linewidth,height=6.4cm,keepaspectratio]{figs/qintern/F5c_traza_entropia.pdf}
+\column{0.49\textwidth}
+\centering
+\includegraphics[width=\linewidth,height=6.4cm,keepaspectratio]{figs/qintern/F5d_traza_peso_doblete.pdf}
+\end{columns}
+\vfill
+{\centering\scriptsize\itshape Al proyectar los tres pares ($k=3$), el sobreviviente del estado exacto de 25 sitios es puro (entropía 0) y su peso en el doblete de 19 sitios es 0.91.\par}
+\end{frame}
+
+% Datos F7: 2_Task/results/dnc19_perbond.npz, dnc19_hsel.npz y dnc19_shared.npz
+\begin{frame}{Respaldo: barrido de parámetros del VQE por divide y vencerás}
+\centering
+\includegraphics[width=0.72\textwidth,height=6.6cm,keepaspectratio]{figs/qintern/F7_presupuesto_dnc.pdf}\\
+{\scriptsize\itshape Tarea 2: mejor error frente al número de parámetros optimizados a la vez (uniones solo en el corte). La línea punteada es la concatenación congelada con fragmentos optimizados por VQE (5.47\,\%); con fragmentos exactos es 3.93\,\%.}
+\end{frame}
+
+\end{document}

@@ -1,0 +1,30 @@
+% ============================================================
+%  kagome_nav.tex: barra de progreso sobre la red kagome
+%
+%  Uso: \kagomenav[ancho]{sección actual}, dentro de un tikzpicture
+%  Cada sección ocupa un sitio, en espiral desde el centro: vistas en teal,
+%  actual en navy, pendientes en gris oscuro; el resto, en gris claro.
+%  Admite hasta 24 secciones.
+%
+%  El total (\totalsec) se guarda en el .aux: hay que compilar dos veces.
+%  El estilo navbond y los colores se definen en el archivo principal.
+%  Las coordenadas son las de \kagomepatch (ver kagome_patch.tex).
+% ============================================================
+\makeatletter
+\providecommand{\totalsec}{1}
+\AtEndDocument{\immediate\write\@auxout{\gdef\string\totalsec{\number\value{section}}}}
+\makeatother
+
+\newcommand{\kagomenavwidth}{5.192}% ancho del fragmento, con enlace = 1
+\newcommand{\kagomenav}[2][1.4cm]{%
+  \pgfmathsetmacro{\kbscale}{(#1/1cm)/\kagomenavwidth}%
+  \begin{scope}[scale=\kbscale]
+    \draw[navbond] (-2.355,-1.206)--(-1.739,-1.994) (-2.355,-1.206)--(-1.365,-1.066) (-2.596,0.510)--(-1.606,0.649) (-2.596,0.510)--(-2.222,1.437) (-1.606,0.649)--(-2.222,1.437) (-1.606,0.649)--(-0.990,-0.139) (-1.606,0.649)--(-0.616,0.788) (-0.857,2.503)--(-0.241,1.715) (-0.857,2.503)--(0.134,2.642) (-1.739,-1.994)--(-1.365,-1.066) (-1.365,-1.066)--(-0.375,-0.927) (-1.365,-1.066)--(-0.990,-0.139) (-0.375,-0.927)--(-0.990,-0.139) (-0.375,-0.927)--(0.241,-1.715) (-0.375,-0.927)--(0.616,-0.788) (-0.990,-0.139)--(-0.616,0.788) (-0.616,0.788)--(0.375,0.927) (-0.616,0.788)--(-0.241,1.715) (0.375,0.927)--(-0.241,1.715) (0.375,0.927)--(0.990,0.139) (0.375,0.927)--(1.365,1.066) (-0.241,1.715)--(0.134,2.642) (-0.134,-2.642)--(0.857,-2.503) (-0.134,-2.642)--(0.241,-1.715) (0.857,-2.503)--(0.241,-1.715) (0.241,-1.715)--(0.616,-0.788) (0.616,-0.788)--(1.606,-0.649) (0.616,-0.788)--(0.990,0.139) (1.606,-0.649)--(0.990,0.139) (1.606,-0.649)--(2.222,-1.437) (1.606,-0.649)--(2.596,-0.510) (0.990,0.139)--(1.365,1.066) (1.365,1.066)--(2.355,1.206) (1.365,1.066)--(1.739,1.994) (2.355,1.206)--(1.739,1.994) (2.222,-1.437)--(2.596,-0.510);
+    \foreach \x/\y [count=\k] in {0.375/0.927,0.990/0.139,0.616/-0.788,-0.375/-0.927,-0.990/-0.139,-0.616/0.788,1.365/1.066,1.606/-0.649,0.241/-1.715,-1.365/-1.066,-1.606/0.649,-0.241/1.715,0.134/2.642,1.739/1.994,2.355/1.206,2.596/-0.510,2.222/-1.437,0.857/-2.503,-0.134/-2.642,-1.739/-1.994,-2.355/-1.206,-2.596/0.510,-2.222/1.437,-0.857/2.503}{%
+      \ifnum\k>\totalsec\relax \fill[KagomeGray] (\x,\y) circle (0.17);%
+      \else\ifnum\k<#2\relax \fill[TealAccent] (\x,\y) circle (0.23);%
+      \else\ifnum\k=#2\relax \fill[NavyPrimary] (\x,\y) circle (0.32);%
+      \else \fill[MutedGray!70] (\x,\y) circle (0.23);\fi\fi\fi
+    }
+  \end{scope}%
+}
